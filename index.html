@@ -212,8 +212,14 @@ function finishCheck(q,extra){
   render();
 }
 function pickPhoto(){
-  var inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");
-  inp.addEventListener("change",function(){var f=inp.files&&inp.files[0];if(f){handlePhoto(f)}});
+  var inp=document.getElementById("camInput");
+  if(!inp){
+    inp=document.createElement("input");inp.id="camInput";inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");
+    inp.style.cssText="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+    inp.addEventListener("change",function(){var f=inp.files&&inp.files[0];inp.value="";if(f){handlePhoto(f)}else{log("촬영","취소 또는 사진 없음")}});
+    document.body.appendChild(inp);
+  }
+  log("촬영","카메라 열기 시도");
   inp.click();
 }
 function shoot(){
