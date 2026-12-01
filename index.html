@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>챌린지 인증 판정 프로토타입</title>
+<style>
+:root{--g50:#F9FAFB;--g100:#F3F4F6;--g200:#E5E7EB;--g400:#9CA3AF;--g600:#4B5563;--g900:#111827;--key:#FF5A3C;--key-soft:#FFEDE9;--green:#16A34A;--green-soft:#DCFCE7;--yellow-soft:#FEF3C7;--yellow:#B45309;--red-soft:#FEE2E2;--red:#B91C1C}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--g900);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
+.wrap{max-width:440px;margin:0 auto;padding:12px 16px 48px}
+.banner{font-size:11px;color:var(--g600);background:var(--g100);border-radius:999px;padding:4px 10px;text-align:center;margin-bottom:14px}
+.step{font-size:12px;color:var(--g400);margin-bottom:6px;min-height:16px}
+h1{font-size:20px;margin:0 0 6px;font-weight:700}
+h2{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;font-size:14px;color:var(--g600);white-space:pre-line}
+.card{background:var(--g100);border-radius:14px;padding:14px;margin-bottom:14px}
+.card ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--g600)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:700;background:var(--key);color:#fff;margin-top:10px;font-family:inherit}
+.btn:active{opacity:.85}
+.btn.ghost{background:#fff;color:var(--g900);border:1px solid var(--g200)}
+.btn[disabled]{background:var(--g200);color:var(--g400)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{border:1px solid var(--g200);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-family:inherit;color:var(--g900)}
+.chip.on{background:var(--key-soft);border-color:var(--key);color:var(--key);font-weight:700}
+.note{border-radius:12px;padding:12px;font-size:14px;margin:10px 0;white-space:pre-line}
+.note.ok{background:var(--green-soft);color:#14532D}
+.note.warn{background:var(--yellow-soft);color:var(--yellow)}
+.note.err{background:var(--red-soft);color:var(--red)}
+.note.info{background:var(--g100);color:var(--g600)}
+.frame{border-radius:14px;overflow:hidden;background:var(--g100);border:1px solid var(--g200);margin-bottom:8px}
+.frame svg{display:block;width:100%;height:auto}
+.err-text{font-size:13px;color:var(--red);margin-top:6px;min-height:16px}
+.link{background:none;border:0;color:var(--g400);font-size:12px;text-decoration:underline;margin-top:12px;font-family:inherit;display:block;width:100%}
+textarea{width:100%;border:1px solid var(--g200);border-radius:12px;padding:12px;font-size:14px;font-family:inherit;min-height:90px}
+select{width:100%;padding:10px;border:1px solid var(--g200);border-radius:10px;font-size:14px;margin:4px 0 10px;font-family:inherit;background:#fff}
+details{margin-top:20px;border-top:1px solid var(--g200);padding-top:10px}
+summary{font-size:13px;color:var(--g600);cursor:pointer}
+label.f{font-size:12px;color:var(--g600);display:block}
+#logbox{font-size:11px;min-height:150px;font-family:ui-monospace,Menlo,monospace;background:var(--g50)}
+.spin{width:28px;height:28px;border:3px solid var(--g200);border-top-color:var(--key);border-radius:50%;margin:24px auto;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.big{font-size:40px;text-align:center;margin:8px 0}
+.bar{display:flex;gap:4px;margin-bottom:6px}.bar i{flex:1;height:4px;border-radius:2px;background:var(--g200)}.bar i.on{background:var(--key)}
+.vf{position:relative;aspect-ratio:3/4;background:#1F2937;border-radius:18px;overflow:hidden;margin-bottom:10px}
+.vf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vf>svg{position:absolute;inset:0;width:100%;height:100%}
+.vf .c{position:absolute;width:28px;height:28px;border:3px solid #fff;opacity:.9}
+.vf .c1{left:14px;top:14px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}.vf .c2{right:14px;top:14px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.vf .c3{left:14px;bottom:14px;border-right:0;border-top:0;border-radius:0 0 0 8px}.vf .c4{right:14px;bottom:14px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.vf .hint{position:absolute;left:0;right:0;bottom:56px;text-align:center;color:#fff;font-size:14px;white-space:pre-line;text-shadow:0 1px 3px rgba(0,0,0,.5);padding:0 24px}
+.vf .cam{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);opacity:.8}
+.ic{width:72px;height:72px;border-radius:50%;margin:20px auto 12px;display:flex;align-items:center;justify-content:center}
+.ic svg{width:36px;height:36px}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">사이드 프로젝트 프로토타입 · 샘플 데이터 · 실서비스 아님</div>
+  <div class="step" id="step"></div>
+  <main id="screen"></main>
+  <details>
+    <summary>진행자 설정 (테스트 진행용)</summary>
+    <label class="f">첫 촬영 결과</label>
+    <select id="facFirst">
+      <option value="blur">흐림</option>
+      <option value="dark">어두움</option>
+      <option value="hand">손이 안 보임</option>
+      <option value="noitem">기물이 안 보임</option>
+      <option value="ok">정상</option>
+    </select>
+    <label class="f">촬영 방식</label>
+    <select id="facMode">
+      <option value="camera" selected>실제 카메라 (선명도와 밝기 실측)</option>
+      <option value="sample">샘플 사진 (시뮬레이션)</option>
+    </select>
+    <div class="err-text" style="color:#6B7280">실제 카메라에서는 흐림과 어두움만 실측하고, 손과 기물은 위 설정이 정상이 아니면 첫 촬영에만 적용해요.</div>
+    <label class="f">제출 후 위치 결과</label>
+    <select id="facLoc">
+      <option value="match">일치</option>
+      <option value="mismatch">불일치</option>
+      <option value="unknown">불일치, 확인 불가</option>
+    </select>
+    <button class="btn ghost" id="resetBtn" type="button">처음으로 돌아가기</button>
+  </details>
+  <details>
+    <summary>이벤트 로그</summary>
+    <textarea id="logbox" readonly></textarea>
+    <button class="btn ghost" id="copyBtn" type="button">로그 복사하기</button>
+    <div class="err-text" id="copyMsg"></div>
+  </details>
+</div>
+<script>
+var MESSAGES={
+  introTitle:"챌린지 인증 체험",
+  introDesc:"주 3회 운동 챌린지 참가자가 되어\n오늘 인증을 한 번 해봐요.\n3분이면 끝나요.",
+  introSteps:["내가 인증할 장소를 등록해요","사진을 찍고 제출해요","결과를 확인해요"],
+  placeTitle:"인증 장소 등록",
+  placeDesc:"인증할 장소에서 등록해주세요.\n이후 인증은 이 장소를 기준으로 확인해요.",
+  placeBusy:"위치를 확인하고 있어요",
+  placeDenied:"위치 권한이 꺼져 있어요.\n설정에서 허용하거나, 위치 없이 진행할 수 있어요.",
+  placeError:"위치를 가져오지 못했어요.\n실내라면 창가에서 다시 시도해보세요.",
+  placeSkipWarn:"위치 없이 진행하면\n확인에 시간이 더 걸릴 수 있어요.",
+  guideTitle:"이렇게 찍어주세요",
+  guideRules:["손이나 몸 일부가 함께 보여야 해요","{item}이 또렷하게 보여야 해요","앱 안에서 지금 찍은 사진만 쓸 수 있어요"],
+  shootEmpty:"손과 {item}이 함께 보이게 맞춰주세요",
+  checking:"확인하고 있어요",
+  q_blur:"사진이 흐려요.\n손과 {item}이 또렷하게 보이게 다시 찍어주세요.",
+  q_dark:"사진이 너무 어두워요.\n밝은 곳에서 다시 찍어주세요.",
+  q_hand:"손이나 몸 일부가 보이지 않아요.\n손이 함께 나오게 다시 찍어주세요.",
+  q_noitem:"{item}이 보이지 않아요.\n함께 나오게 다시 찍어주세요.",
+  privacy:"사진은 이 기기 안에서만 확인하고\n저장하거나 전송하지 않아요.",
+  q_ok:"손과 {item}이 잘 보여요.",
+  helpTitle:"계속 안 되나요?",
+  helpDesc:"이유를 골라주시면 사람이 직접 확인해요.\n촬영은 계속 해볼 수 있어요.",
+  helpReasons:["너무 어두워요","손이 가려져요","{item}이 안 보여요","카메라가 이상해요"],
+  helpNeed:"이유를 먼저 골라주세요",
+  helpBtn:"사람 확인 요청하기",
+  judging:"인증을 확인하고 있어요",
+  r_pass:"인증이 완료됐어요",
+  r_pass_sub:"이번 주 1/3회를 채웠어요.",
+  r_hold:"사람이 확인하고 있어요",
+  r_hold_sub:"확인이 끝나면 알림으로 알려드릴게요.\n그때까지 이번 인증은 보류돼요.",
+  r_reject:"이번 인증이 취소됐어요",
+  r_reject_sub:"이번 주 횟수에는 포함되지 않아요.\n남은 횟수는 3회 그대로예요.\n결과가 맞지 않다고 느껴지면 이의를 제기할 수 있어요.",
+  appealTitle:"이의제기",
+  appealDesc:"어떤 점이 잘못됐는지 알려주세요.\n사람이 확인한 뒤 알려드릴게요.",
+  appealNeed:"사유를 한 줄이라도 적어주세요",
+  endTitle:"체험이 끝났어요",
+  endDesc:"참여해주셔서 감사해요.\n이어서 질문지에 답해주세요.",
+  endAppeal:"이의제기가 접수됐어요.\n사람이 확인한 뒤 알려드릴게요."
+};
+var MISSIONS={wake:{name:"기상",item:"화장실"},study:{name:"공부",item:"책"},workout:{name:"운동",item:"운동기구"}};
+var FAC={first:"blur",loc:"match",mode:"camera"};
+var TH={dark:70,blur:60};
+var S;
+function fresh(){S={screen:"intro",mission:"workout",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],result:null,appealed:false,appealErr:false,locBusy:false}}
+fresh();
+function item(){return MISSIONS[S.mission].item}
+function fmt(s){var it=item();var last=it.charCodeAt(it.length-1);var has=((last-44032)%28)!==0;return String(s).replace(/\{item\}이/g,it+(has?"이":"가")).replace(/\{item\}/g,it)}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function btn(text,cls,fn){var b=el("button","btn"+(cls?" "+cls:""),text);b.type="button";b.addEventListener("click",fn);return b}
+function elapsed(){return S.t0?Math.round((Date.now()-S.t0)/100)/10:0}
+function log(step,ev,detail){S.log.push({t:elapsed(),step:step,ev:ev,detail:detail||""});renderLog()}
+function renderLog(){
+  var lines=S.log.map(function(r){return r.t+"s | "+r.step+" | "+r.ev+(r.detail?" | "+r.detail:"")});
+  var recovered=(S.retakes>=1&&(S.result==="pass"||S.result==="hold"))?"예":"아니오";
+  var head=["[요약] 결과="+(S.result||"진행중")+" / 즉시 재촬영="+S.retakes+"회 / 화면 수="+S.screens+" / 소요 시간="+elapsed()+"초 / 복구 완료(재촬영 후 제출 도달)="+recovered+" / 촬영 방식="+(FAC.mode==="camera"?"실제 카메라":"샘플")+(S.lastMetric?" / 마지막 측정 "+S.lastMetric:""),""];
+  document.getElementById("logbox").value=head.concat(lines).join("\n");
+}
+function go(name){S.screen=name;if(S.t0)S.screens++;log("화면",name);render()}
+
+function scene(q){
+  var m=S.mission;var label=MISSIONS[m].item;
+  var s='<svg viewBox="0 0 300 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="샘플 사진">';
+  s+='<rect width="300" height="190" fill="#E5E7EB"/>';
+  s+='<g'+(q==="blur"?' style="filter:blur(5px)"':'')+'>';
+  if(q!=="noitem"){s+='<rect x="30" y="90" width="110" height="60" rx="8" fill="#9CA3AF"/><text x="85" y="126" text-anchor="middle" font-size="14" fill="#fff" font-family="sans-serif">'+label+'</text>'}
+  if(q!=="hand"){s+='<circle cx="205" cy="105" r="34" fill="#F5C9A8"/><rect x="190" y="130" width="30" height="40" rx="8" fill="#F5C9A8"/><text x="205" y="110" text-anchor="middle" font-size="13" fill="#7C4A2D" font-family="sans-serif">손</text>'}
+  s+='</g>';
+  if(q==="dark"){s+='<rect width="300" height="190" fill="#000" opacity="0.7"/>'}
+  s+='<text x="10" y="20" font-size="11" fill="#4B5563" font-family="sans-serif">샘플 사진</text></svg>';
+  return s;
+}
+
+function stepLabel(){
+  var map={place:"1/4 장소 등록",guide:"2/4 촬영 안내",shoot:"3/4 촬영",judge:"4/4 판정",result:"4/4 판정",appeal:"이의제기"};
+  return map[S.screen]||"";
+}
+
+function tryLocate(){
+  S.locBusy=true;render();
+  var finished=false;
+  var timer=setTimeout(function(){if(!finished){finished=true;locFail("timeout")}},8000);
+  if(!navigator.geolocation){clearTimeout(timer);finished=true;locFail("unsupported");return}
+  try{
+    navigator.geolocation.getCurrentPosition(function(p){
+      if(finished)return;finished=true;clearTimeout(timer);
+      S.locBusy=false;S.place={status:"ok",why:null,acc:Math.round(p.coords.accuracy)};
+      log("장소","위치 등록 성공","오차 약 "+S.place.acc+"m");render();
+    },function(e){
+      if(finished)return;finished=true;clearTimeout(timer);
+      locFail(e&&e.code===1?"denied":"error");
+    },{enableHighAccuracy:true,timeout:7000});
+  }catch(e){if(!finished){finished=true;clearTimeout(timer);locFail("error")}}
+}
+function locFail(why){S.locBusy=false;S.place={status:"fail",why:why,acc:null};log("장소","위치 가져오기 실패",why);render()}
+
+function analyzeGray(g,w,h){
+  var n=w*h,sum=0,i;for(i=0;i<n;i++)sum+=g[i];var mean=sum/n;
+  var acc=0,acc2=0,c=0,x,y,v;
+  for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){
+    v=4*g[y*w+x]-g[y*w+x-1]-g[y*w+x+1]-g[(y-1)*w+x]-g[(y+1)*w+x];
+    acc+=v;acc2+=v*v;c++;
+  }
+  var m=acc/c;return{mean:mean,lap:acc2/c-m*m};
+}
+function handlePhoto(file){
+  S.shots++;S.checking=true;S.lastQ=null;S.cur="photo";
+  if(S.photoUrl){URL.revokeObjectURL(S.photoUrl)}
+  S.photoUrl=URL.createObjectURL(file);
+  log("촬영","사진 촬영","시도 "+S.shots+" / 실제 카메라");render();
+  var img=new Image();
+  img.onload=function(){
+    var W=320,H=Math.max(1,Math.round(img.height*W/img.width));
+    var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+    var cx=cv.getContext("2d");cx.drawImage(img,0,0,W,H);
+    var d=cx.getImageData(0,0,W,H).data,g=new Array(W*H),i;
+    for(i=0;i<W*H;i++){g[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]}
+    var r=analyzeGray(g,W,H),q="ok";
+    if(r.mean<TH.dark)q="dark";
+    else if(r.lap<TH.blur)q="blur";
+    else if(S.shots===1&&(FAC.first==="hand"||FAC.first==="noitem"))q=FAC.first;
+    finishCheck(q,"밝기="+Math.round(r.mean)+" 선명도="+Math.round(r.lap));
+  };
+  img.onerror=function(){S.checking=false;S.lastQ="blur";S.retakes++;log("즉시 확인","불합격","사진을 읽지 못함 / 재촬영 "+S.retakes+"회");render()};
+  img.src=S.photoUrl;
+}
+function finishCheck(q,extra){
+  if(extra)S.lastMetric=extra;
+  S.checking=false;S.lastQ=q;
+  if(q!=="ok"){S.retakes++;log("즉시 확인","불합격",q+" / 재촬영 "+S.retakes+"회 / "+(extra||""))}
+  else{log("즉시 확인","합격",extra||"")}
+  render();
+}
+function pickPhoto(){
+  var inp=document.getElementById("camInput");
+  if(!inp){
+    inp=document.createElement("input");inp.id="camInput";inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");
+    inp.style.cssText="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+    inp.addEventListener("change",function(){var f=inp.files&&inp.files[0];inp.value="";if(f){handlePhoto(f)}else{log("촬영","취소 또는 사진 없음")}});
+    document.body.appendChild(inp);
+  }
+  log("촬영","카메라 열기 시도");
+  inp.click();
+}
+function shoot(){
+  if(FAC.mode==="camera"){pickPhoto();return}
+  S.shots++;
+  var q=S.shots===1?FAC.first:"ok";
+  S.cur=q;S.checking=true;S.lastQ=null;
+  log("촬영","사진 촬영","시도 "+S.shots);render();
+  setTimeout(function(){
+    S.checking=false;S.lastQ=q;
+    if(q!=="ok"){S.retakes++;log("즉시 확인","불합격",q+" / 재촬영 "+S.retakes+"회")}
+    else{log("즉시 확인","합격")}
+    render();
+  },900);
+}
+function retake(){S.cur=null;S.lastQ=null;log("촬영","다시 찍기 선택");render()}
+function submit(){log("제출","사진 제출");go("judge");setTimeout(decide,1200)}
+function decide(){
+  var r;
+  if(S.humanReq)r="hold";
+  else if(S.place.status!=="ok")r="hold";
+  else if(S.retakes>=4)r="hold";
+  else if(FAC.loc==="match")r="pass";
+  else if(FAC.loc==="mismatch")r="hold";
+  else r="reject";
+  S.result=r;log("판정","결과 "+r);go("result");
+}
+
+function render(){
+  var root=document.getElementById("screen");root.textContent="";
+  var stEl=document.getElementById("step");stEl.textContent=stepLabel();
+  var idx={place:1,guide:2,shoot:3,judge:4,result:4}[S.screen];
+  if(idx){var bar=el("div","bar");for(var bi=1;bi<=4;bi++){bar.appendChild(el("i",bi<=idx?"on":""))}stEl.insertBefore(bar,stEl.firstChild)}
+  var sc=S.screen;
+  if(sc==="intro"){
+    root.appendChild(el("h1","",MESSAGES.introTitle));
+    root.appendChild(el("p","",MESSAGES.introDesc));
+    var chips=el("div","chips");
+    Object.keys(MISSIONS).forEach(function(k){
+      var c=el("button","chip"+(S.mission===k?" on":""),MISSIONS[k].name+" 인증");c.type="button";
+      c.addEventListener("click",function(){S.mission=k;render()});chips.appendChild(c);
+    });
+    root.appendChild(chips);
+    var card=el("div","card");card.appendChild(el("div","","오늘의 순서"));
+    var ol=el("ol");MESSAGES.introSteps.forEach(function(t){ol.appendChild(el("li","",t))});card.appendChild(ol);
+    root.appendChild(card);
+    root.appendChild(btn("시작하기","",function(){S.t0=Date.now();S.screens=0;log("시작","미션 "+MISSIONS[S.mission].name);go("place")}));
+  }
+  else if(sc==="place"){
+    root.appendChild(el("h2","",MESSAGES.placeTitle));
+    root.appendChild(el("p","",MESSAGES.placeDesc));
+    var st=S.place.status;
+    if(S.locBusy){root.appendChild(el("div","note info",MESSAGES.placeBusy))}
+    else if(st==="ok"){
+      root.appendChild(el("div","note ok","등록됐어요"+(S.place.acc?" (오차 약 "+S.place.acc+"m)":"")));
+      root.appendChild(btn("다음","",function(){go("guide")}));
+    }
+    else if(st==="skip"){
+      root.appendChild(el("div","note warn",MESSAGES.placeSkipWarn));
+      root.appendChild(btn("다음","",function(){go("guide")}));
+    }
+    else{
+      if(st==="fail"){root.appendChild(el("div","note warn",S.place.why==="denied"?MESSAGES.placeDenied:MESSAGES.placeError))}
+      root.appendChild(btn(st==="fail"?"다시 시도하기":"현재 위치로 등록하기","",tryLocate));
+      if(st==="fail"){
+        root.appendChild(btn("위치 없이 진행하기","ghost",function(){S.place={status:"skip",why:null,acc:null};log("장소","위치 없이 진행");render()}));
+        var l=el("button","link","(진행자용) 등록된 것으로 진행하기");l.type="button";
+        l.addEventListener("click",function(){S.place={status:"ok",why:null,acc:null};log("장소","시뮬레이션 등록");render()});
+        root.appendChild(l);
+      }
+    }
+  }
+  else if(sc==="guide"){
+    root.appendChild(el("h2","",MESSAGES.guideTitle));
+    var card2=el("div","card");var ul=el("ol");
+    MESSAGES.guideRules.forEach(function(t){ul.appendChild(el("li","",fmt(t)))});
+    card2.appendChild(ul);root.appendChild(card2);
+    if(FAC.mode==="camera"){root.appendChild(el("p","",MESSAGES.privacy))}
+    root.appendChild(btn("촬영하러 가기","",function(){go("shoot")}));
+  }
+  else if(sc==="shoot"){
+    var fr=el("div","vf");
+    if(S.cur==="photo"&&S.photoUrl){var im=document.createElement("img");im.src=S.photoUrl;im.alt="내가 찍은 사진";fr.appendChild(im)}
+    else if(S.cur){fr.innerHTML=scene(S.cur);fr.firstChild.setAttribute("preserveAspectRatio","xMidYMid meet")}
+    else{
+      var cam=el("div","cam");cam.innerHTML='<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';fr.appendChild(cam);
+      fr.appendChild(el("div","hint",fmt(MESSAGES.shootEmpty)));
+    }
+    ["c1","c2","c3","c4"].forEach(function(k){fr.appendChild(el("div","c "+k))});
+    root.appendChild(fr);
+    if(S.checking){root.appendChild(el("div","note info",MESSAGES.checking))}
+    else if(S.lastQ&&S.lastQ!=="ok"){
+      root.appendChild(el("div","note err",fmt(MESSAGES["q_"+S.lastQ])));
+      root.appendChild(btn("다시 찍기","",retake));
+      if(S.retakes>=2){
+        var help=el("div","card");
+        help.appendChild(el("div","",MESSAGES.helpTitle));help.firstChild.style.fontWeight="700";
+        help.appendChild(el("p","",MESSAGES.helpDesc));
+        var ch=el("div","chips");
+        MESSAGES.helpReasons.forEach(function(t){
+          var txt=fmt(t);var c=el("button","chip"+(S.helpReason===txt?" on":""),txt);c.type="button";
+          c.addEventListener("click",function(){S.helpReason=txt;S.helpErr=false;render()});ch.appendChild(c);
+        });
+        help.appendChild(ch);
+        if(S.helpErr){help.appendChild(el("div","err-text",MESSAGES.helpNeed))}
+        help.appendChild(btn(MESSAGES.helpBtn,"ghost",function(){
+          if(!S.helpReason){S.helpErr=true;render();return}
+          S.humanReq=true;log("도움","사람 확인 요청",S.helpReason);submit();
+        }));
+        root.appendChild(help);
+      }
+    }
+    else if(S.lastQ==="ok"){
+      root.appendChild(el("div","note ok",fmt(MESSAGES.q_ok)));
+      root.appendChild(btn("제출하기","",submit));
+    }
+    else{root.appendChild(btn("사진 찍기","",shoot))}
+  }
+  else if(sc==="judge"){
+    root.appendChild(el("div","spin"));
+    var jp=el("p","",MESSAGES.judging);jp.style.textAlign="center";root.appendChild(jp);
+  }
+  else if(sc==="result"){
+    var r=S.result;
+    var ic=el("div","ic");
+    var col=r==="pass"?["#DCFCE7","#16A34A"]:r==="hold"?["#FEF3C7","#B45309"]:["#FEE2E2","#B91C1C"];
+    ic.style.background=col[0];
+    var path=r==="pass"?'<path d="M5 13l4 4L19 7"/>':r==="hold"?'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>':'<path d="M6 6l12 12M18 6L6 18"/>';
+    ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="'+col[1]+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+    root.appendChild(ic);
+    var h=el("h2","center",MESSAGES["r_"+r]);root.appendChild(h);
+    var pp=el("p","center",MESSAGES["r_"+r+"_sub"]);root.appendChild(pp);
+    if(r==="reject"){root.appendChild(btn("이의제기하기","",function(){go("appeal")}))}
+    root.appendChild(btn("체험 마치기",r==="reject"?"ghost":"",function(){go("end")}));
+  }
+  else if(sc==="appeal"){
+    root.appendChild(el("h2","",MESSAGES.appealTitle));
+    root.appendChild(el("p","",MESSAGES.appealDesc));
+    var ta=document.createElement("textarea");ta.id="appealText";root.appendChild(ta);
+    root.appendChild(el("div","err-text",S.appealErr?MESSAGES.appealNeed:""));
+    root.appendChild(btn("제출하기","",function(){
+      var v=document.getElementById("appealText").value.trim();
+      if(!v){S.appealErr=true;render();return}
+      S.appealErr=false;S.appealed=true;log("이의제기","접수");go("end");
+    }));
+  }
+  else if(sc==="end"){
+    root.appendChild(el("h2","",MESSAGES.endTitle));
+    root.appendChild(el("p","",S.appealed?MESSAGES.endAppeal:MESSAGES.endDesc));
+    if(S.appealed===false){}
+    root.appendChild(btn("다시 체험하기","ghost",function(){resetAll()}));
+  }
+}
+function resetAll(){fresh();FAC.first=document.getElementById("facFirst").value;FAC.loc=document.getElementById("facLoc").value;FAC.mode=document.getElementById("facMode").value;render();renderLog()}
+document.getElementById("facFirst").addEventListener("change",function(e){FAC.first=e.target.value});
+document.getElementById("facMode").addEventListener("change",function(e){FAC.mode=e.target.value;log("설정","촬영 방식",FAC.mode)});
+document.getElementById("facLoc").addEventListener("change",function(e){FAC.loc=e.target.value});
+document.getElementById("resetBtn").addEventListener("click",resetAll);
+document.getElementById("copyBtn").addEventListener("click",function(){
+  var box=document.getElementById("logbox");var msg=document.getElementById("copyMsg");
+  box.select();
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(box.value).then(function(){msg.textContent="복사했어요"}).catch(function(){msg.textContent="선택됐어요. 길게 눌러 복사해주세요"});
+    }else{msg.textContent="선택됐어요. 길게 눌러 복사해주세요"}
+  }catch(e){msg.textContent="선택됐어요. 길게 눌러 복사해주세요"}
+});
+render();renderLog();
+</script>
+</body>
+</html>
