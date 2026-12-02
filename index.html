@@ -131,7 +131,7 @@ var MESSAGES={
   helpBtn:"사람 확인 요청하기",
   judging:"인증을 확인하고 있어요",
   r_pass:"인증이 완료됐어요",
-  r_pass_sub:"이번 주 1/3회를 채웠어요.",
+  r_pass_sub:"오늘 인증이 기록됐어요.",
   r_hold:"사람이 확인하고 있어요",
   r_hold_sub:"확인이 끝나면 알림으로 알려드릴게요.\n그때까지 이번 인증은 보류돼요.",
   r_reject:"이번 인증이 취소됐어요",
@@ -294,7 +294,15 @@ function render(){
     var card=el("div","card");card.appendChild(el("div","","오늘의 순서"));
     var ol=el("ol");MESSAGES.introSteps.forEach(function(t){ol.appendChild(el("li","",t))});card.appendChild(ol);
     root.appendChild(card);
-    root.appendChild(btn("시작하기","",function(){S.t0=Date.now();S.screens=0;log("시작","미션 "+MISSIONS[S.mission].name);go("place")}));
+    root.appendChild(btn("시작하기","",function(){S.t0=Date.now();S.screens=0;log("시작","미션 "+MISSIONS[S.mission].name);go("room")}));
+  }
+  else if(sc==="room"){
+    root.appendChild(el("h1","",MISSIONS[S.mission].name+" 챌린지 방"));
+    root.appendChild(el("p","","주 3회 인증하는 챌린지예요.\n참여자 4명(샘플)이 함께해요."));
+    var rc=el("div","card");
+    [["나","0/3회"],["참여자 B","1/3회"],["참여자 C","2/3회"],["참여자 D","0/3회"]].forEach(function(m){var row=el("div","");row.style.cssText="display:flex;justify-content:space-between;padding:6px 0;font-size:14px";row.appendChild(el("span","",m[0]));row.appendChild(el("span","",m[1]));rc.appendChild(row)});
+    root.appendChild(rc);
+    root.appendChild(btn("오늘 인증하기","",function(){log("방","오늘 인증하기 선택");go("place")}));
   }
   else if(sc==="place"){
     root.appendChild(el("h2","",MESSAGES.placeTitle));
@@ -379,7 +387,8 @@ function render(){
     ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="'+col[1]+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
     root.appendChild(ic);
     var h=el("h2","center",MESSAGES["r_"+r]);root.appendChild(h);
-    var pp=el("p","center",fmt(r==="reject"?MESSAGES["r_reject_sub_"+(S.reason||"loc")]:MESSAGES["r_"+r+"_sub"]));root.appendChild(pp);
+    var cnt=el("p","center",r==="pass"?"내 이번 주 횟수: 1/3회":"내 이번 주 횟수: 0/3회 그대로");cnt.style.fontWeight="700";
+    var pp=el("p","center",fmt(r==="reject"?MESSAGES["r_reject_sub_"+(S.reason||"loc")]:MESSAGES["r_"+r+"_sub"]));root.appendChild(pp);root.appendChild(cnt);
     if(r==="reject"){root.appendChild(btn("이의제기하기","",function(){go("appeal")}))}
     root.appendChild(btn("체험 마치기",r==="reject"?"ghost":"",function(){go("end")}));
   }
