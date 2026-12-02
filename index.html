@@ -3,46 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#171A1F">
 <title>챌린지 인증 판정 프로토타입</title>
 <style>
-:root{--g50:#F9FAFB;--g100:#F3F4F6;--g200:#E5E7EB;--g400:#9CA3AF;--g600:#4B5563;--g900:#111827;--key:#FF5A3C;--key-soft:#FFEDE9;--green:#16A34A;--green-soft:#DCFCE7;--yellow-soft:#FEF3C7;--yellow:#B45309;--red-soft:#FEE2E2;--red:#B91C1C}
+:root{
+  --gray-50:#F9FAFB;--gray-100:#F3F4F7;--gray-200:#E5E7EB;--gray-300:#D1D5DC;--gray-400:#9EA3AD;--gray-500:#6C727F;--gray-600:#4B5260;--gray-700:#3D4350;--gray-800:#2C303A;--gray-900:#1F232A;
+  --bg:#171A1F;--surface:var(--gray-900);--line:var(--gray-700);--text:var(--gray-50);--text-2:var(--gray-300);--text-muted:var(--gray-400);--sunken:#171A1F;
+  --key:#22C55E;--key-ink:#052E16;--key-soft:#0B3B22;--green:#4ADE80;--green-soft:#0B3B22;--yellow-soft:#3B2A0A;--yellow:#FCD34D;--red-soft:#3F1517;--red:#FCA5A5}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--g900);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
 .wrap{max-width:440px;margin:0 auto;padding:12px 16px 48px}
-.banner{font-size:11px;color:var(--g600);background:var(--g100);border-radius:999px;padding:4px 10px;text-align:center;margin-bottom:14px}
-.step{font-size:12px;color:var(--g400);margin-bottom:6px;min-height:16px}
+.banner{font-size:11px;color:var(--text-2);background:var(--surface);border-radius:999px;padding:4px 10px;text-align:center;margin-bottom:14px}
+.step{font-size:12px;color:var(--text-muted);margin-bottom:6px;min-height:16px}
 h1{font-size:20px;margin:0 0 6px;font-weight:700}
 h2{font-size:18px;margin:0 0 6px;font-weight:700}
-p{margin:0 0 12px;font-size:14px;color:var(--g600);white-space:pre-line}
-.card{background:var(--g100);border-radius:14px;padding:14px;margin-bottom:14px}
-.card ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--g600)}
-.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:700;background:var(--key);color:#fff;margin-top:10px;font-family:inherit}
+p{margin:0 0 12px;font-size:14px;color:var(--text-2);white-space:pre-line}
+.card{background:var(--surface);border-radius:14px;padding:14px;margin-bottom:14px}
+.card ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--text-2)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:700;background:var(--key);color:var(--key-ink);margin-top:10px;font-family:inherit}
 .btn:active{opacity:.85}
-.btn.ghost{background:#fff;color:var(--g900);border:1px solid var(--g200)}
-.btn[disabled]{background:var(--g200);color:var(--g400)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn[disabled]{background:var(--line);color:var(--text-muted)}
+textarea{color:var(--text);background:var(--surface)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
-.chip{border:1px solid var(--g200);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-family:inherit;color:var(--g900)}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:14px;font-family:inherit;color:var(--text)}
 .chip.on{background:var(--key-soft);border-color:var(--key);color:var(--key);font-weight:700}
 .note{border-radius:12px;padding:12px;font-size:14px;margin:10px 0;white-space:pre-line}
-.note.ok{background:var(--green-soft);color:#14532D}
+.note.ok{background:var(--green-soft);color:#BBF7D0}
 .note.warn{background:var(--yellow-soft);color:var(--yellow)}
 .note.err{background:var(--red-soft);color:var(--red)}
-.note.info{background:var(--g100);color:var(--g600)}
-.frame{border-radius:14px;overflow:hidden;background:var(--g100);border:1px solid var(--g200);margin-bottom:8px}
+.note.info{background:var(--surface);color:var(--text-2)}
+.frame{border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid var(--line);margin-bottom:8px}
 .frame svg{display:block;width:100%;height:auto}
 .err-text{font-size:13px;color:var(--red);margin-top:6px;min-height:16px}
-.link{background:none;border:0;color:var(--g400);font-size:12px;text-decoration:underline;margin-top:12px;font-family:inherit;display:block;width:100%}
-textarea{width:100%;border:1px solid var(--g200);border-radius:12px;padding:12px;font-size:14px;font-family:inherit;min-height:90px}
-select{width:100%;padding:10px;border:1px solid var(--g200);border-radius:10px;font-size:14px;margin:4px 0 10px;font-family:inherit;background:#fff}
-details{margin-top:20px;border-top:1px solid var(--g200);padding-top:10px}
-summary{font-size:13px;color:var(--g600);cursor:pointer}
-label.f{font-size:12px;color:var(--g600);display:block}
-#logbox{font-size:11px;min-height:150px;font-family:ui-monospace,Menlo,monospace;background:var(--g50)}
-.spin{width:28px;height:28px;border:3px solid var(--g200);border-top-color:var(--key);border-radius:50%;margin:24px auto;animation:sp 0.8s linear infinite}
+.link{background:none;border:0;color:var(--text-muted);font-size:12px;text-decoration:underline;margin-top:12px;font-family:inherit;display:block;width:100%}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;font-family:inherit;min-height:90px}
+select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:14px;margin:4px 0 10px;font-family:inherit;background:var(--surface);color:var(--text)}
+details{margin-top:20px;border-top:1px solid var(--line);padding-top:10px}
+summary{font-size:13px;color:var(--text-2);cursor:pointer}
+label.f{font-size:12px;color:var(--text-2);display:block}
+#logbox{font-size:11px;min-height:150px;font-family:ui-monospace,Menlo,monospace;background:var(--sunken)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--key);border-radius:50%;margin:24px auto;animation:sp 0.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .big{font-size:40px;text-align:center;margin:8px 0}
-.bar{display:flex;gap:4px;margin-bottom:6px}.bar i{flex:1;height:4px;border-radius:2px;background:var(--g200)}.bar i.on{background:var(--key)}
-.vf{position:relative;aspect-ratio:3/4;background:#1F2937;border-radius:18px;overflow:hidden;margin-bottom:10px}
+.bar{display:flex;gap:4px;margin-bottom:6px}.bar i{flex:1;height:4px;border-radius:2px;background:var(--line)}.bar i.on{background:var(--key)}
+.vf{position:relative;aspect-ratio:3/4;background:var(--sunken);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:10px}
 .vf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vf>svg{position:absolute;inset:0;width:100%;height:100%}
 .vf .c{position:absolute;width:28px;height:28px;border:3px solid #fff;opacity:.9}
@@ -75,7 +81,13 @@ label.f{font-size:12px;color:var(--g600);display:block}
       <option value="camera" selected>실제 카메라 (선명도와 밝기 실측)</option>
       <option value="sample">샘플 사진 (시뮬레이션)</option>
     </select>
-    <div class="err-text" style="color:#6B7280">실제 카메라에서는 흐림과 어두움만 실측하고, 손과 기물은 위 설정이 정상이 아니면 첫 촬영에만 적용해요.</div>
+    <div class="err-text" style="color:var(--text-muted)">실제 카메라에서는 흐림과 어두움만 실측하고, 손과 기물은 위 설정이 정상이 아니면 첫 촬영에만 적용해요.</div>
+    <label class="f">반려일 때 사유</label>
+    <select id="facReason">
+      <option value="loc">위치 불일치, 확인 불가</option>
+      <option value="item">손이나 기물 확인 불가</option>
+      <option value="time">촬영 시각 이상</option>
+    </select>
     <label class="f">제출 후 위치 결과</label>
     <select id="facLoc">
       <option value="match">일치</option>
@@ -123,7 +135,9 @@ var MESSAGES={
   r_hold:"사람이 확인하고 있어요",
   r_hold_sub:"확인이 끝나면 알림으로 알려드릴게요.\n그때까지 이번 인증은 보류돼요.",
   r_reject:"이번 인증이 취소됐어요",
-  r_reject_sub:"이번 주 횟수에는 포함되지 않아요.\n남은 횟수는 3회 그대로예요.\n결과가 맞지 않다고 느껴지면 이의를 제기할 수 있어요.",
+  r_reject_sub_loc:"등록한 장소와 달라서 확인하지 못했어요.\n이번 주 횟수에는 포함되지 않아요.\n장소가 맞다면 이의를 제기할 수 있어요.",
+  r_reject_sub_item:"손과 {item}이 함께 보이지 않았어요.\n이번 주 횟수에는 포함되지 않아요.\n다시 인증하거나 이의를 제기할 수 있어요.",
+  r_reject_sub_time:"지금 찍은 사진이 아니라고 판단했어요.\n이번 주 횟수에는 포함되지 않아요.\n실제로 찍은 사진이면 이의를 제기할 수 있어요.",
   appealTitle:"이의제기",
   appealDesc:"어떤 점이 잘못됐는지 알려주세요.\n사람이 확인한 뒤 알려드릴게요.",
   appealNeed:"사유를 한 줄이라도 적어주세요",
@@ -132,7 +146,7 @@ var MESSAGES={
   endAppeal:"이의제기가 접수됐어요.\n사람이 확인한 뒤 알려드릴게요."
 };
 var MISSIONS={wake:{name:"기상",item:"화장실"},study:{name:"공부",item:"책"},workout:{name:"운동",item:"운동기구"}};
-var FAC={first:"blur",loc:"match",mode:"camera"};
+var FAC={first:"blur",loc:"match",mode:"camera",reason:"loc"};
 var TH={dark:70,blur:60};
 var S;
 function fresh(){S={screen:"intro",mission:"workout",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],result:null,appealed:false,appealErr:false,locBusy:false}}
@@ -254,11 +268,12 @@ function decide(){
   var r;
   if(S.humanReq)r="hold";
   else if(S.place.status!=="ok")r="hold";
-  else if(S.retakes>=4)r="hold";
   else if(FAC.loc==="match")r="pass";
   else if(FAC.loc==="mismatch")r="hold";
   else r="reject";
-  S.result=r;log("판정","결과 "+r);go("result");
+  if(S.retakes>=4){log("신호","재촬영 많음","사람 확인 우선순위 상향, 판정은 위치와 시간으로만 결정")}
+  if(r==="reject"){S.reason=FAC.reason}
+  S.result=r;log("판정","결과 "+r+(r==="reject"?" / 사유 "+S.reason:""));go("result");
 }
 
 function render(){
@@ -358,13 +373,13 @@ function render(){
   else if(sc==="result"){
     var r=S.result;
     var ic=el("div","ic");
-    var col=r==="pass"?["#DCFCE7","#16A34A"]:r==="hold"?["#FEF3C7","#B45309"]:["#FEE2E2","#B91C1C"];
+    var col=r==="pass"?["#0B3B22","#4ADE80"]:r==="hold"?["#3B2A0A","#FCD34D"]:["#3F1517","#FCA5A5"];
     ic.style.background=col[0];
     var path=r==="pass"?'<path d="M5 13l4 4L19 7"/>':r==="hold"?'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>':'<path d="M6 6l12 12M18 6L6 18"/>';
     ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="'+col[1]+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
     root.appendChild(ic);
     var h=el("h2","center",MESSAGES["r_"+r]);root.appendChild(h);
-    var pp=el("p","center",MESSAGES["r_"+r+"_sub"]);root.appendChild(pp);
+    var pp=el("p","center",fmt(r==="reject"?MESSAGES["r_reject_sub_"+(S.reason||"loc")]:MESSAGES["r_"+r+"_sub"]));root.appendChild(pp);
     if(r==="reject"){root.appendChild(btn("이의제기하기","",function(){go("appeal")}))}
     root.appendChild(btn("체험 마치기",r==="reject"?"ghost":"",function(){go("end")}));
   }
@@ -386,9 +401,10 @@ function render(){
     root.appendChild(btn("다시 체험하기","ghost",function(){resetAll()}));
   }
 }
-function resetAll(){fresh();FAC.first=document.getElementById("facFirst").value;FAC.loc=document.getElementById("facLoc").value;FAC.mode=document.getElementById("facMode").value;render();renderLog()}
+function resetAll(){fresh();FAC.first=document.getElementById("facFirst").value;FAC.loc=document.getElementById("facLoc").value;FAC.mode=document.getElementById("facMode").value;FAC.reason=document.getElementById("facReason").value;render();renderLog()}
 document.getElementById("facFirst").addEventListener("change",function(e){FAC.first=e.target.value});
 document.getElementById("facMode").addEventListener("change",function(e){FAC.mode=e.target.value;log("설정","촬영 방식",FAC.mode)});
+document.getElementById("facReason").addEventListener("change",function(e){FAC.reason=e.target.value});
 document.getElementById("facLoc").addEventListener("change",function(e){FAC.loc=e.target.value});
 document.getElementById("resetBtn").addEventListener("click",resetAll);
 document.getElementById("copyBtn").addEventListener("click",function(){
