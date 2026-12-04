@@ -81,7 +81,12 @@ label.f{font-size:12px;color:var(--text-2);display:block}
       <option value="camera" selected>실제 카메라 (선명도와 밝기 실측)</option>
       <option value="sample">샘플 사진 (시뮬레이션)</option>
     </select>
-    <div class="err-text" style="color:var(--text-muted)">실제 카메라에서는 흐림과 어두움만 실측하고, 손과 기물은 위 설정이 정상이 아니면 첫 촬영에만 적용해요.</div>
+    <label class="f">손과 기물 판정 (공부 미션만)</label>
+    <select id="facDet">
+      <option value="model" selected>모델 실측 (손, 책)</option>
+      <option value="sim">시뮬레이션</option>
+    </select>
+    <div class="err-text" style="color:var(--text-muted)">실제 카메라에서는 흐림과 어두움을 실측해요. 공부 미션은 모델로 손과 책도 실측하고, 그 외 미션이나 모델 실패 시에는 위 설정이 정상이 아니면 첫 촬영에만 적용해요.</div>
     <label class="f">반려일 때 사유</label>
     <select id="facReason">
       <option value="loc">위치 불일치, 확인 불가</option>
@@ -146,8 +151,13 @@ var MESSAGES={
   endAppeal:"이의제기가 접수됐어요.\n사람이 확인한 뒤 알려드릴게요."
 };
 var MISSIONS={wake:{name:"기상",item:"화장실"},study:{name:"공부",item:"책"},workout:{name:"운동",item:"운동기구"}};
-var FAC={first:"blur",loc:"match",mode:"camera",reason:"loc"};
-var TH={dark:70,blur:60};
+var FAC={first:"blur",loc:"match",mode:"camera",reason:"loc",det:"model"};
+var TH={dark:70,blur:60,hand:0.5,book:0.3};
+var MP_VER="0.10.14";
+var MP_BASE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+MP_VER;
+var HAND_URL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+var OBJ_URL="https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite";
+var DET={status:"idle",hand:null,obj:null,p:null};
 var S;
 function fresh(){S={screen:"intro",mission:"workout",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],result:null,appealed:false,appealErr:false,locBusy:false}}
 fresh();
@@ -160,7 +170,7 @@ function log(step,ev,detail){S.log.push({t:elapsed(),step:step,ev:ev,detail:deta
 function renderLog(){
   var lines=S.log.map(function(r){return r.t+"s | "+r.step+" | "+r.ev+(r.detail?" | "+r.detail:"")});
   var recovered=(S.retakes>=1&&(S.result==="pass"||S.result==="hold"))?"예":"아니오";
-  var head=["[요약] 결과="+(S.result||"진행중")+" / 즉시 재촬영="+S.retakes+"회 / 화면 수="+S.screens+" / 소요 시간="+elapsed()+"초 / 복구 완료(재촬영 후 제출 도달)="+recovered+" / 촬영 방식="+(FAC.mode==="camera"?"실제 카메라":"샘플")+(S.lastMetric?" / 마지막 측정 "+S.lastMetric:""),""];
+  var head=["[요약] 결과="+(S.result||"진행중")+" / 즉시 재촬영="+S.retakes+"회 / 화면 수="+S.screens+" / 소요 시간="+elapsed()+"초 / 복구 완료(재촬영 후 제출 도달)="+recovered+" / 촬영 방식="+(FAC.mode==="camera"?"실제 카메라":"샘플")+" / 손책 판정="+(useModel()&&DET.status==="ready"?"모델":"시뮬레이션")+(S.lastMetric?" / 마지막 측정 "+S.lastMetric:""),""];
   document.getElementById("logbox").value=head.concat(lines).join("\n");
 }
 function go(name){S.screen=name;if(S.t0)S.screens++;log("화면",name);render()}
@@ -201,6 +211,33 @@ function tryLocate(){
 }
 function locFail(why){S.locBusy=false;S.place={status:"fail",why:why,acc:null};log("장소","위치 가져오기 실패",why);render()}
 
+
+function useModel(){return FAC.mode==="camera"&&FAC.det==="model"&&S.mission==="study"}
+function loadDetectors(){
+  if(DET.status!=="idle")return DET.p;
+  DET.status="loading";var t=Date.now();log("모델","불러오기 시작");
+  DET.p=import(MP_BASE+"/vision_bundle.mjs").then(function(m){
+    return m.FilesetResolver.forVisionTasks(MP_BASE+"/wasm").then(function(fs){
+      return Promise.all([
+        m.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:HAND_URL},runningMode:"IMAGE",numHands:1,minHandDetectionConfidence:TH.hand}),
+        m.ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:OBJ_URL},runningMode:"IMAGE",scoreThreshold:TH.book,maxResults:10})
+      ]);
+    });
+  }).then(function(r){DET.hand=r[0];DET.obj=r[1];DET.status="ready";log("모델","준비 완료",Math.round((Date.now()-t)/100)/10+"초")})
+  .catch(function(e){DET.status="fail";log("모델","불러오기 실패",String((e&&e.message)||e).slice(0,80))});
+  return DET.p;
+}
+function waitModel(){
+  if(DET.status==="ready"||DET.status==="fail")return Promise.resolve();
+  var to=new Promise(function(res){setTimeout(function(){log("모델","대기 시간 초과");res()},15000)});
+  return Promise.race([loadDetectors(),to]);
+}
+function detectHandBook(cv){
+  var t=Date.now(),h=DET.hand.detect(cv),o=DET.obj.detect(cv);
+  var hands=h&&h.landmarks?h.landmarks.length:0,best=0;
+  (o&&o.detections||[]).forEach(function(d){d.categories.forEach(function(c){if(c.categoryName==="book"&&c.score>best)best=c.score})});
+  return{hands:hands,book:best,ms:Date.now()-t};
+}
 function analyzeGray(g,w,h){
   var n=w*h,sum=0,i;for(i=0;i<n;i++)sum+=g[i];var mean=sum/n;
   var acc=0,acc2=0,c=0,x,y,v;
@@ -223,10 +260,25 @@ function handlePhoto(file){
     var d=cx.getImageData(0,0,W,H).data,g=new Array(W*H),i;
     for(i=0;i<W*H;i++){g[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]}
     var r=analyzeGray(g,W,H),q="ok";
-    if(r.mean<TH.dark)q="dark";
-    else if(r.lap<TH.blur)q="blur";
-    else if(S.shots===1&&(FAC.first==="hand"||FAC.first==="noitem"))q=FAC.first;
-    finishCheck(q,"밝기="+Math.round(r.mean)+" 선명도="+Math.round(r.lap));
+    var metric="밝기="+Math.round(r.mean)+" 선명도="+Math.round(r.lap);
+    if(r.mean<TH.dark){finishCheck("dark",metric);return}
+    if(r.lap<TH.blur){finishCheck("blur",metric);return}
+    if(!useModel()){
+      if(S.shots===1&&(FAC.first==="hand"||FAC.first==="noitem"))q=FAC.first;
+      finishCheck(q,metric);return;
+    }
+    waitModel().then(function(){
+      if(DET.status!=="ready"){
+        if(S.shots===1&&(FAC.first==="hand"||FAC.first==="noitem"))q=FAC.first;
+        finishCheck(q,metric+" 손책=시뮬레이션(모델 미사용)");return;
+      }
+      var mw=640,mh=Math.max(1,Math.round(img.height*mw/img.width));
+      var mc=document.createElement("canvas");mc.width=mw;mc.height=mh;mc.getContext("2d").drawImage(img,0,0,mw,mh);
+      var d2;try{d2=detectHandBook(mc)}catch(e){log("모델","판정 오류",String((e&&e.message)||e).slice(0,80));finishCheck("ok",metric+" 손책=판정 오류로 통과");return}
+      if(d2.hands<1)q="hand";else if(d2.book<TH.book)q="noitem";
+      S.lastDet="손="+d2.hands+" 책="+d2.book.toFixed(2)+" ("+d2.ms+"ms)";
+      finishCheck(q,metric+" "+S.lastDet);
+    });
   };
   img.onerror=function(){S.checking=false;S.lastQ="blur";S.retakes++;log("즉시 확인","불합격","사진을 읽지 못함 / 재촬영 "+S.retakes+"회");render()};
   img.src=S.photoUrl;
@@ -294,7 +346,7 @@ function render(){
     var card=el("div","card");card.appendChild(el("div","","오늘의 순서"));
     var ol=el("ol");MESSAGES.introSteps.forEach(function(t){ol.appendChild(el("li","",t))});card.appendChild(ol);
     root.appendChild(card);
-    root.appendChild(btn("시작하기","",function(){S.t0=Date.now();S.screens=0;log("시작","미션 "+MISSIONS[S.mission].name);go("room")}));
+    root.appendChild(btn("시작하기","",function(){S.t0=Date.now();S.screens=0;log("시작","미션 "+MISSIONS[S.mission].name);if(useModel())loadDetectors();go("room")}));
   }
   else if(sc==="room"){
     root.appendChild(el("h1","",MISSIONS[S.mission].name+" 챌린지 방"));
@@ -410,9 +462,10 @@ function render(){
     root.appendChild(btn("다시 체험하기","ghost",function(){resetAll()}));
   }
 }
-function resetAll(){fresh();FAC.first=document.getElementById("facFirst").value;FAC.loc=document.getElementById("facLoc").value;FAC.mode=document.getElementById("facMode").value;FAC.reason=document.getElementById("facReason").value;render();renderLog()}
+function resetAll(){fresh();FAC.first=document.getElementById("facFirst").value;FAC.loc=document.getElementById("facLoc").value;FAC.mode=document.getElementById("facMode").value;FAC.det=document.getElementById("facDet").value;FAC.reason=document.getElementById("facReason").value;render();renderLog()}
 document.getElementById("facFirst").addEventListener("change",function(e){FAC.first=e.target.value});
 document.getElementById("facMode").addEventListener("change",function(e){FAC.mode=e.target.value;log("설정","촬영 방식",FAC.mode)});
+document.getElementById("facDet").addEventListener("change",function(e){FAC.det=e.target.value;log("설정","손과 기물 판정",FAC.det)});
 document.getElementById("facReason").addEventListener("change",function(e){FAC.reason=e.target.value});
 document.getElementById("facLoc").addEventListener("change",function(e){FAC.loc=e.target.value});
 document.getElementById("resetBtn").addEventListener("click",resetAll);
