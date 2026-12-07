@@ -73,7 +73,12 @@ label.f{font-size:12px;color:var(--text-2);display:block}
 .acc i{font-style:normal;color:var(--text-muted)}
 .accbody{padding:0 0 12px}
 .chathd{display:flex;align-items:center;gap:10px;padding:4px 0 12px}.chathd b{font-size:17px}
-.pill{font-size:12px;background:var(--surface);border-radius:8px;padding:3px 8px;color:var(--text-2)}
+.chathd .bk{width:32px;height:32px;margin-left:-6px;border:0;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
+.chathd .cnt{font-size:15px;color:var(--text-muted);margin-left:-4px}
+.toast{position:fixed;left:16px;right:16px;top:16px;max-width:408px;margin:0 auto;background:var(--gray-700);color:var(--text);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.inp{border:0;outline:0;font-family:inherit}
+.sendb{height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--key);color:var(--key-ink);font-weight:700;font-size:14px;font-family:inherit}
+.sendb:disabled{background:var(--gray-700);color:var(--text-muted)}
 .chat{display:flex;flex-direction:column;gap:12px;padding-bottom:84px}
 .sys{align-self:center;text-align:center;font-size:12px;color:var(--text-muted);background:var(--surface);border-radius:12px;padding:8px 14px;white-space:pre-line}
 .date{align-self:center;font-size:12px;color:var(--text-muted)}
@@ -85,7 +90,7 @@ label.f{font-size:12px;color:var(--text-2);display:block}
 .nudge .card{margin:8px 0}
 .inbar{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .camb{width:44px;height:44px;border-radius:12px;border:0;background:var(--gray-800);color:var(--text);display:flex;align-items:center;justify-content:center}
-.inp{flex:1;background:var(--surface);border-radius:12px;padding:12px;font-size:14px;color:var(--text-muted)}
+.inp{flex:1;min-width:0;background:var(--surface);border-radius:12px;padding:12px;font-size:14px;color:var(--text)}.inp::placeholder{color:var(--text-muted)}
 .status{color:var(--key);font-weight:700;margin-right:8px}
 .pre b{display:block;font-size:14px;margin-bottom:6px}
 .av{width:36px;height:36px;border-radius:50%;flex:none;border:0;padding:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:var(--gray-600);color:var(--gray-300)}
@@ -96,7 +101,7 @@ label.f{font-size:12px;color:var(--text-2);display:block}
 .row2.mine{justify-content:flex-end}
 .col{min-width:0;max-width:80%}
 .nm{font-size:12px;color:var(--text-2);margin-bottom:4px;background:none;border:0;padding:0;font-family:inherit;display:flex;gap:6px;align-items:center}
-.tag{font-size:11px;color:var(--key);background:var(--key-soft);border-radius:999px;padding:1px 8px}
+
 .bub.mine{background:var(--gray-200);color:var(--gray-900)}
 .bub.ops{background:var(--gray-800);display:block}
 .bub.ops p{margin:0 0 8px;color:var(--text)}
@@ -473,7 +478,7 @@ var PEOPLE={
  "헬린이":{rate:78,interest:["공부"],n:12,bio:"공부는 처음 도전해요.\n주 3회부터 차근차근 해보려고요."}
 };
 var PERSON_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8.5" r="4"/><path d="M3.5 22c.6-4.6 4-7 8.5-7s7.9 2.4 8.5 7z"/></svg>';
-function avatar(name,ops){var b=el("button","av"+(ops?" ops":""));b.type="button";b.setAttribute("aria-label",ops?"인증 도우미":name+" 프로필");
+function avatar(name,ops){var b=el("button","av"+(ops?" ops":""));b.type="button";b.setAttribute("aria-label",ops?"운영진":name+" 프로필");
   if(ops){b.appendChild(icon("check",20));b.disabled=true;b.firstChild.querySelector("circle").setAttribute("fill","none");b.firstChild.querySelector("path").setAttribute("stroke","currentColor")}
   else{b.innerHTML=PERSON_SVG;b.addEventListener("click",function(){openProfile(name)})}
   return b}
@@ -482,12 +487,15 @@ function otherMsg(name,nodes){var r=el("div","row2");r.appendChild(avatar(name))
   var n=el("button","nm",name);n.type="button";n.addEventListener("click",function(){openProfile(name)});c.appendChild(n);
   nodes.forEach(function(x){c.appendChild(x)});r.appendChild(c);return r}
 function opsMsg(nodes){var r=el("div","row2");r.appendChild(avatar("",true));var c=el("div","col");
-  var n=el("div","nm","인증 도우미");n.appendChild(el("span","tag","운영"));c.appendChild(n);
+  var n=el("div","nm","운영진");n.style.color="var(--key)";n.style.fontWeight="700";c.appendChild(n);
   var b=el("div","bub ops");nodes.forEach(function(x){b.appendChild(x)});c.appendChild(b);r.appendChild(c);return r}
 function myMsg(node,isBubble){var r=el("div","row2 mine");var c=el("div","col");c.style.textAlign="right";
   c.appendChild(node);r.appendChild(c);return r}
 function chatView(root,done){
-  var hd=el("div","chathd");hd.appendChild(el("b","",MISSIONS[S.mission].title));hd.appendChild(el("span","pill","참여 4명"));root.appendChild(hd);
+  var hd=el("div","chathd");
+  var bk=el("button","bk");bk.type="button";bk.setAttribute("aria-label","뒤로");bk.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  bk.addEventListener("click",function(){log("채팅방","뒤로가기 눌러봄");showToast("이 링크는 인증 경험을 테스트하기 위한 링크라서 뒤로 갈 수 없어요.")});
+  hd.appendChild(bk);hd.appendChild(el("b","",MISSIONS[S.mission].title));hd.appendChild(el("span","cnt","4"));root.appendChild(hd);
   var chat=el("div","chat");
   chat.appendChild(el("div","date","오늘"));
   chat.appendChild(opsMsg([el("p","","챌린지가 시작됐어요.\n이번 주 3회 인증하면 성공이에요.")]));
@@ -495,13 +503,15 @@ function chatView(root,done){
   var b1=el("div","bub","오늘 공부 인증해요");b1.style.display="inline-block";
   chat.appendChild(otherMsg("연희동불주먹",[b1,ph]));
   var b2=el("div","bub","저도 곧 올릴게요");chat.appendChild(otherMsg("코코종",[b2]));
+  var _mine=function(){(S.chatMsgs||[]).forEach(function(t){var bb=el("div","bub mine",t);bb.style.display="inline-block";chat.appendChild(myMsg(bb))})};
   if(!done){
     var nodes=[];nodes.push(el("p","","오늘 첫 인증을 남겨볼까요?"));nodes[0].style.fontWeight="700";
     nodes.push(el("p","",fmt("카메라 버튼을 누르고, 손과 {item}가 함께 보이게 찍으면 돼요.\n실패해도 횟수는 줄지 않아요.")));
     if(S.open.rules){nodes.push(rulesCard())}
     var rb=el("button","link",S.open.rules?"인증 규칙 접기":"인증 규칙 보기");rb.type="button";rb.style.marginTop="4px";rb.addEventListener("click",function(){S.open.rules=!S.open.rules;log("넛징",S.open.rules?"규칙 펼침":"규칙 접음");render()});nodes.push(rb);
-    chat.appendChild(opsMsg(nodes));
+    chat.appendChild(opsMsg(nodes));_mine();
   }else{
+    _mine();
     var mp=el("div","mphoto");
     if(S.cur==="photo"&&S.photoUrl){var im=document.createElement("img");im.src=S.photoUrl;im.alt="내가 올린 사진";mp.appendChild(im)}
     else{mp.innerHTML=scene("ok");mp.firstChild.setAttribute("preserveAspectRatio","xMidYMid slice")}
@@ -515,12 +525,17 @@ function chatView(root,done){
     chat.appendChild(opsMsg(rn));
   }
   root.appendChild(chat);
-  if(!done){
-    var ib=el("div","inbar");
-    var cb=el("button","camb");cb.type="button";cb.setAttribute("aria-label","카메라");cb.appendChild(icon("camera",22));cb.addEventListener("click",function(){log("채팅방","카메라 버튼");bgLocate();pickPhoto()});
-    ib.appendChild(cb);ib.appendChild(el("div","inp","메시지 입력"));root.appendChild(ib);
-  }
+  var ib=el("div","inbar");
+  if(!done){var cb=el("button","camb");cb.type="button";cb.setAttribute("aria-label","카메라");cb.appendChild(icon("camera",22));cb.addEventListener("click",function(){log("채팅방","카메라 버튼");bgLocate();pickPhoto()});ib.appendChild(cb)}
+  var inp=el("input","inp");inp.type="text";inp.placeholder="메시지 입력";inp.value=S.draft||"";inp.setAttribute("enterkeyhint","send");
+  var sb=el("button","sendb","보내기");sb.type="button";sb.disabled=!inp.value.trim();
+  inp.addEventListener("input",function(){S.draft=inp.value;sb.disabled=!inp.value.trim()});
+  var send=function(){var t=(S.draft||"").trim();if(!t)return;S.chatMsgs=(S.chatMsgs||[]);S.chatMsgs.push(t);S.draft="";log("채팅","메시지 전송",t.length+"자");render();var i2=document.querySelector(".inbar .inp");if(i2)i2.focus();var c2=document.querySelector(".chat");if(c2&&c2.lastElementChild)c2.lastElementChild.scrollIntoView({block:"end"})};
+  sb.addEventListener("click",send);inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();send()}});
+  ib.appendChild(inp);ib.appendChild(sb);root.appendChild(ib);
 }
+var _tt=null;
+function showToast(msg){var t=document.getElementById("toast");if(!t){t=el("div","toast");t.id="toast";document.body.appendChild(t)}t.textContent=msg;t.style.display="block";clearTimeout(_tt);_tt=setTimeout(function(){t.style.display="none"},2600)}
 function profileView(root){
   var nm=S.profile,d=PEOPLE[nm];var w=el("div","pf");
   var ph=el("div","pfp");ph.innerHTML=PERSON_SVG;
