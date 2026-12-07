@@ -159,7 +159,7 @@ var HAND_URL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/ha
 var OBJ_URL="https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite";
 var DET={status:"idle",hand:null,obj:null,p:null};
 var S;
-function fresh(){S={screen:"intro",mission:"workout",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],result:null,appealed:false,appealErr:false,locBusy:false}}
+function fresh(){S={screen:"intro",mission:"workout",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],result:null,appealed:false,appealErr:false,locBusy:false,fb:{stuck:"",memo:"",who:""}}}
 fresh();
 function item(){return MISSIONS[S.mission].item}
 function fmt(s){var it=item();var last=it.charCodeAt(it.length-1);var has=((last-44032)%28)!==0;return String(s).replace(/\{item\}이/g,it+(has?"이":"가")).replace(/\{item\}/g,it)}
@@ -170,7 +170,7 @@ function log(step,ev,detail){S.log.push({t:elapsed(),step:step,ev:ev,detail:deta
 function renderLog(){
   var lines=S.log.map(function(r){return r.t+"s | "+r.step+" | "+r.ev+(r.detail?" | "+r.detail:"")});
   var recovered=(S.retakes>=1&&(S.result==="pass"||S.result==="hold"))?"예":"아니오";
-  var head=["[요약] 결과="+(S.result||"진행중")+" / 즉시 재촬영="+S.retakes+"회 / 화면 수="+S.screens+" / 소요 시간="+elapsed()+"초 / 복구 완료(재촬영 후 제출 도달)="+recovered+" / 촬영 방식="+(FAC.mode==="camera"?"실제 카메라":"샘플")+" / 손책 판정="+(useModel()&&DET.status==="ready"?"모델":"시뮬레이션")+(S.lastMetric?" / 마지막 측정 "+S.lastMetric:""),""];
+  var head=["[요약] 결과="+(S.result||"진행중")+" / 즉시 재촬영="+S.retakes+"회 / 화면 수="+S.screens+" / 소요 시간="+elapsed()+"초 / 복구 완료(재촬영 후 제출 도달)="+recovered+" / 촬영 방식="+(FAC.mode==="camera"?"실제 카메라":"샘플")+" / 손책 판정="+(useModel()&&DET.status==="ready"?"모델":"시뮬레이션")+(S.lastMetric?" / 마지막 측정 "+S.lastMetric:"")+((S.fb.who||S.fb.stuck||S.fb.memo)?" / [의견] 테스터="+(S.fb.who||"미입력")+", 막힌 곳="+(S.fb.stuck||"미선택")+", 메모="+(S.fb.memo||"없음").replace(/\s+/g," "):""),""];
   document.getElementById("logbox").value=head.concat(lines).join("\n");
 }
 function go(name){S.screen=name;if(S.t0)S.screens++;log("화면",name);render()}
@@ -458,7 +458,24 @@ function render(){
   else if(sc==="end"){
     root.appendChild(el("h2","",MESSAGES.endTitle));
     root.appendChild(el("p","",S.appealed?MESSAGES.endAppeal:MESSAGES.endDesc));
-    if(S.appealed===false){}
+    var fbc=el("div","card");
+    var fbq=el("div","","체험 후 의견을 남겨주세요");fbq.style.fontWeight="700";fbc.appendChild(fbq);
+    fbc.appendChild(el("p","","가장 헷갈리거나 막힌 곳은 어디였나요?"));
+    var fch=el("div","chips");
+    ["장소 등록","촬영 안내","재촬영 안내","결과와 사유","막힌 곳 없음"].forEach(function(t){
+      var c=el("button","chip"+(S.fb.stuck===t?" on":""),t);c.type="button";
+      c.addEventListener("click",function(){S.fb.stuck=t;log("의견","막힌 곳",t);render()});fch.appendChild(c);
+    });
+    fbc.appendChild(fch);
+    var fbm=document.createElement("textarea");fbm.id="fbMemo";fbm.placeholder="헷갈린 점이나 하고 싶었던 것을 적어주세요 (선택)";fbm.value=S.fb.memo;
+    fbm.addEventListener("input",function(){S.fb.memo=fbm.value;renderLog()});fbc.appendChild(fbm);
+    var fbw=document.createElement("input");fbw.id="fbWho";fbw.type="text";fbw.placeholder="이름 또는 테스터 번호 (선택)";fbw.value=S.fb.who;
+    fbw.style.cssText="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line,#374151);background:transparent;color:inherit;box-sizing:border-box";
+    fbw.addEventListener("input",function(){S.fb.who=fbw.value;renderLog()});fbc.appendChild(fbw);
+    root.appendChild(fbc);
+    var cm=el("div","err-text","");
+    root.appendChild(btn("결과 복사해서 보내기","",function(){renderLog();copyLog(cm)}));
+    root.appendChild(cm);
     root.appendChild(btn("다시 체험하기","ghost",function(){resetAll()}));
   }
 }
@@ -469,15 +486,16 @@ document.getElementById("facDet").addEventListener("change",function(e){FAC.det=
 document.getElementById("facReason").addEventListener("change",function(e){FAC.reason=e.target.value});
 document.getElementById("facLoc").addEventListener("change",function(e){FAC.loc=e.target.value});
 document.getElementById("resetBtn").addEventListener("click",resetAll);
-document.getElementById("copyBtn").addEventListener("click",function(){
-  var box=document.getElementById("logbox");var msg=document.getElementById("copyMsg");
+function copyLog(msg){
+  var box=document.getElementById("logbox");
   box.select();
   try{
     if(navigator.clipboard&&navigator.clipboard.writeText){
       navigator.clipboard.writeText(box.value).then(function(){msg.textContent="복사했어요"}).catch(function(){msg.textContent="선택됐어요. 길게 눌러 복사해주세요"});
     }else{msg.textContent="선택됐어요. 길게 눌러 복사해주세요"}
   }catch(e){msg.textContent="선택됐어요. 길게 눌러 복사해주세요"}
-});
+}
+document.getElementById("copyBtn").addEventListener("click",function(){copyLog(document.getElementById("copyMsg"))});
 render();renderLog();
 </script>
 </body>
