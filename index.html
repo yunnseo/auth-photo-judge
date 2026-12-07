@@ -241,7 +241,7 @@ var S;
 function qTid(){try{return new URLSearchParams(location.search).get("t")||""}catch(e){return ""}}
 function qBlob(){try{return (new URLSearchParams(location.search).get("b")||"").replace(/[^A-Za-z0-9-]/g,"")}catch(e){return ""}}
 var BLOB=qBlob();
-function fresh(){var tq=qTid();S={sid:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sync:BLOB?"대기":"꺼짐",tid:tq,startISO:null,endISO:null,dwell:{},sAt:Date.now(),mistap:{},open:{},screen:"intro",mission:"study",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],pv:[],profile:null,result:null,appealed:false,appealErr:false,locBusy:false,fb:{stuck:"",memo:"",who:tq?"테스터 "+tq:""}}}
+function fresh(){var tq=qTid();S={declared:false,declDraft:"",declErr:false,sid:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sync:BLOB?"대기":"꺼짐",tid:tq,startISO:null,endISO:null,dwell:{},sAt:Date.now(),mistap:{},open:{},screen:"intro",mission:"study",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],pv:[],profile:null,result:null,appealed:false,appealErr:false,locBusy:false,fb:{stuck:"",memo:"",who:tq?"테스터 "+tq:""}}}
 fresh();
 function item(){return MISSIONS[S.mission].item}
 function fmt(s){var it=item();var last=it.charCodeAt(it.length-1);var has=((last-44032)%28)!==0;return String(s).replace(/\{item\}이/g,it+(has?"이":"가")).replace(/\{item\}/g,it)}
@@ -255,7 +255,7 @@ function mistapText(){var k,t=0,a=[];for(k in S.mistap){t+=S.mistap[k];a.push(k+
 function renderLog(){
   var lines=S.log.map(function(r){return r.t+"s | "+r.step+" | "+r.ev+(r.detail?" | "+r.detail:"")});
   var recovered=(S.retakes>=1&&(S.result==="pass"||S.result==="hold"))?"예":"아니오";
-  var head=["[요약] 테스터="+(S.fb.who||S.tid||"미입력")+" / 시작="+(S.startISO||"-")+" / 종료="+(S.endISO||"진행중")+" / 결과="+(S.result||"진행중")+" / 즉시 재촬영="+S.retakes+"회 / 화면 수="+S.screens+" / 소요 시간="+elapsed()+"초 / 복구 완료(재촬영 후 제출 도달)="+recovered,
+  var head=["[요약] 테스터="+(S.fb.who||S.tid||"미입력")+" / 시작="+(S.startISO||"-")+" / 종료="+(S.endISO||"진행중")+" / 결과="+(S.result||"진행중")+" / 즉시 재촬영="+S.retakes+"회 / 화면 수="+S.screens+" / 소요 시간="+elapsed()+"초 / 복구 완료(재촬영 후 제출 도달)="+recovered+" / 노트북 한 줄 선언="+(S.declared?"예":"아니오"),
   "[행동] 화면별 체류(초)="+dwellText()+" / 빈 곳 탭="+mistapText()+" / 위치 확인="+placeText()+" / 프로필 열람="+(S.pv.join(",")||"없음"),
   "[환경] 촬영 방식="+(FAC.mode==="camera"?"실제 카메라":"샘플")+" / 손글자 판정="+(useModel()&&DET.status==="ready"?"모델":"시뮬레이션")+(S.lastMetric?" / 마지막 측정 "+S.lastMetric:""),
   "[의견] 막힌 곳="+(S.fb.stuck||"미선택")+" / 메모="+(S.fb.memo||"없음").replace(/\s+/g," "),""];
@@ -266,7 +266,7 @@ function totalMis(){var t=0,k;for(k in S.mistap)t+=S.mistap[k];return t}
 function buildRecord(){
   var d={},k;for(k in S.dwell)d[k]=Math.round(S.dwell[k]*10)/10;
   if(S.sAt&&S.t0&&!S.endISO){d[S.screen]=Math.round(((S.dwell[S.screen]||0)+(Date.now()-S.sAt)/1000)*10)/10}
-  return{sid:S.sid,tid:S.tid,who:S.fb.who,startISO:S.startISO,endISO:S.endISO,updatedISO:new Date().toISOString(),result:S.result,retakes:S.retakes,screens:S.screens,elapsed:elapsed(),dwell:d,mistap:S.mistap,place:placeText(),pv:S.pv.join(","),mode:FAC.mode==="camera"?"실제 카메라":"샘플",det:useModel()&&DET.status==="ready"?"모델":"시뮬레이션",lastMetric:S.lastMetric||"",stuck:S.fb.stuck,memo:S.fb.memo,appealed:S.appealed,events:S.log,vw:window.innerWidth}
+  return{sid:S.sid,tid:S.tid,who:S.fb.who,startISO:S.startISO,endISO:S.endISO,updatedISO:new Date().toISOString(),result:S.result,retakes:S.retakes,screens:S.screens,elapsed:elapsed(),dwell:d,mistap:S.mistap,place:placeText(),pv:S.pv.join(","),mode:FAC.mode==="camera"?"실제 카메라":"샘플",det:useModel()&&DET.status==="ready"?"모델":"시뮬레이션",lastMetric:S.lastMetric||"",stuck:S.fb.stuck,memo:S.fb.memo,appealed:S.appealed,declared:S.declared,events:S.log,vw:window.innerWidth}
 }
 function doSync(){
   if(!BLOB||!S.t0)return;
@@ -506,7 +506,7 @@ function chatView(root,done){
   var _mine=function(){(S.chatMsgs||[]).forEach(function(t){var bb=el("div","bub mine",t);bb.style.display="inline-block";chat.appendChild(myMsg(bb))})};
   if(!done){
     var nodes=[];nodes.push(el("p","","오늘 첫 인증을 남겨볼까요?"));nodes[0].style.fontWeight="700";
-    nodes.push(el("p","",fmt("카메라 버튼을 누르고, 손과 {item}가 함께 보이게 찍으면 돼요.\n실패해도 횟수는 줄지 않아요.")));
+    nodes.push(el("p","",fmt("카메라 버튼을 누르고, 손과 {item}가 함께 보이게 찍으면 돼요.\n노트북이라면 글자가 보이게 찍거나, 공부할 내용을 한 줄로 알려주세요.\n실패해도 횟수는 줄지 않아요.")));
     if(S.open.rules){nodes.push(rulesCard())}
     var rb=btn(S.open.rules?"인증 규칙 접기":"인증 규칙 보기","ghost",function(){S.open.rules=!S.open.rules;log("넛징",S.open.rules?"규칙 펼침":"규칙 접음");render()});nodes.push(rb);
     chat.appendChild(opsMsg(nodes));_mine();
@@ -616,6 +616,22 @@ function render(){
     else if(S.lastQ&&S.lastQ!=="ok"){
       root.appendChild(el("div","note err",fmt(MESSAGES["q_"+S.lastQ])));
       root.appendChild(btn("다시 찍기","",retake));
+      if(S.lastQ==="noitem"){
+        var dc=el("div","card");
+        var dt=el("div","","노트북으로 공부하고 있나요?");dt.style.fontWeight="700";dc.appendChild(dt);
+        dc.appendChild(el("p","","화면 속 글자가 인식되지 않을 수 있어요.\n오늘 공부할 내용을 한 줄로 남기면 인증할 수 있어요. 이 한 줄은 채팅방에 함께 보여요."));
+        var di=document.createElement("input");di.type="text";di.id="declIn";di.placeholder="예: 경영학 중간고사 3장 정리";di.value=S.declDraft||"";
+        di.style.cssText="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;background:var(--sunken);color:var(--text);font-size:16px;font-family:inherit;margin-top:4px";
+        di.addEventListener("input",function(){S.declDraft=di.value});dc.appendChild(di);
+        dc.appendChild(el("div","err-text",S.declErr?"4자 이상 적어주세요":""));
+        dc.appendChild(btn("한 줄 남기고 제출하기","ghost",function(){
+          var v=(S.declDraft||"").trim();
+          if(v.length<4){S.declErr=true;render();return}
+          S.declErr=false;S.declared=true;S.chatMsgs=(S.chatMsgs||[]);S.chatMsgs.push("오늘 공부: "+v);
+          log("선언","노트북 한 줄 선언",v.length+"자");S.lastQ="ok";submit();
+        }));
+        root.appendChild(dc);
+      }
       if(S.retakes>=2){
         var help=el("div","card");
         help.appendChild(el("div","",MESSAGES.helpTitle));help.firstChild.style.fontWeight="700";
