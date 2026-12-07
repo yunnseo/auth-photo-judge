@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1F232A">
 <title>챌린지 인증 판정 프로토타입</title>
@@ -23,7 +23,7 @@ p{margin:0 0 12px;font-size:14px;color:var(--text-2);white-space:pre-line}
 .card ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--text-2)}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:700;background:var(--key);color:var(--key-ink);margin-top:10px;font-family:inherit}
 .btn:active{opacity:.85}
-.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost{background:var(--gray-700);color:var(--text)}
 .btn[disabled]{background:var(--line);color:var(--text-muted)}
 textarea{color:var(--text);background:var(--surface)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
@@ -77,20 +77,20 @@ label.f{font-size:12px;color:var(--text-2);display:block}
 .chathd .cnt{font-size:15px;color:var(--text-muted);margin-left:-4px}
 .toast{position:fixed;left:16px;right:16px;top:16px;max-width:408px;margin:0 auto;background:var(--gray-700);color:var(--text);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 .inp{border:0;outline:0;font-family:inherit}
-.sendb{height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--key);color:var(--key-ink);font-weight:700;font-size:14px;font-family:inherit}
+.sendb{flex:none;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--key);color:var(--key-ink);font-weight:700;font-size:14px;font-family:inherit}
 .sendb:disabled{background:var(--gray-700);color:var(--text-muted)}
 .chat{display:flex;flex-direction:column;gap:12px;padding-bottom:84px}
 .sys{align-self:center;text-align:center;font-size:12px;color:var(--text-muted);background:var(--surface);border-radius:12px;padding:8px 14px;white-space:pre-line}
 .date{align-self:center;font-size:12px;color:var(--text-muted)}
 .msg{max-width:78%}.who{font-size:12px;color:var(--text-2);margin-bottom:4px}
-.bub{display:inline-block;background:var(--gray-800);border-radius:14px;padding:9px 13px;font-size:14px}
+.bub{overflow-wrap:anywhere;display:inline-block;background:var(--gray-800);border-radius:14px;padding:9px 13px;font-size:14px}
 .ph{margin-top:6px;border-radius:14px;overflow:hidden;width:200px;height:140px;background:#E5E7EB}.ph svg{width:100%;height:100%;display:block}
 .nudge{border:1.5px solid var(--key);background:var(--key-soft);border-radius:16px;padding:14px;margin-top:4px}
 .nudge b{font-size:15px;display:block;margin-bottom:6px}.nudge p{margin-bottom:4px}
 .nudge .card{margin:8px 0}
 .inbar{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .camb{width:44px;height:44px;border-radius:12px;border:0;background:var(--gray-800);color:var(--text);display:flex;align-items:center;justify-content:center}
-.inp{flex:1;min-width:0;background:var(--surface);border-radius:12px;padding:12px;font-size:14px;color:var(--text)}.inp::placeholder{color:var(--text-muted)}
+.inp{flex:1;min-width:0;width:0;background:var(--surface);border-radius:12px;padding:12px;font-size:16px;color:var(--text)}.inp::placeholder{color:var(--text-muted)}
 .status{color:var(--key);font-weight:700;margin-right:8px}
 .pre b{display:block;font-size:14px;margin-bottom:6px}
 .av{width:36px;height:36px;border-radius:50%;flex:none;border:0;padding:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:var(--gray-600);color:var(--gray-300)}
@@ -508,7 +508,7 @@ function chatView(root,done){
     var nodes=[];nodes.push(el("p","","오늘 첫 인증을 남겨볼까요?"));nodes[0].style.fontWeight="700";
     nodes.push(el("p","",fmt("카메라 버튼을 누르고, 손과 {item}가 함께 보이게 찍으면 돼요.\n실패해도 횟수는 줄지 않아요.")));
     if(S.open.rules){nodes.push(rulesCard())}
-    var rb=el("button","link",S.open.rules?"인증 규칙 접기":"인증 규칙 보기");rb.type="button";rb.style.marginTop="4px";rb.addEventListener("click",function(){S.open.rules=!S.open.rules;log("넛징",S.open.rules?"규칙 펼침":"규칙 접음");render()});nodes.push(rb);
+    var rb=btn(S.open.rules?"인증 규칙 접기":"인증 규칙 보기","ghost",function(){S.open.rules=!S.open.rules;log("넛징",S.open.rules?"규칙 펼침":"규칙 접음");render()});nodes.push(rb);
     chat.appendChild(opsMsg(nodes));_mine();
   }else{
     _mine();
