@@ -112,9 +112,9 @@ label.f{font-size:12px;color:var(--text-2);display:block}
 var MESSAGES={
   introTitle:"챌린지 인증 체험",
   introDesc:"주 3회 운동 챌린지 참가자가 되어\n오늘 인증을 한 번 해봐요.\n3분이면 끝나요.",
-  introSteps:["내가 인증할 장소를 등록해요","사진을 찍고 제출해요","결과를 확인해요"],
-  placeTitle:"인증 장소 등록",
-  placeDesc:"인증할 장소에서 등록해주세요.\n이후 인증은 이 장소를 기준으로 확인해요.",
+  introSteps:["방에서 정한 인증 장소에 있는지 확인해요","사진을 찍고 제출해요","결과를 확인해요"],
+  placeTitle:"인증 장소 확인",
+  placeDesc:"이 방은 방을 만들 때 정한 장소에서 인증해요.\n지금 그 장소에 있는지 확인할게요.",
   placeBusy:"위치를 확인하고 있어요",
   placeDenied:"위치 권한이 꺼져 있어요.\n설정에서 허용하거나, 위치 없이 진행할 수 있어요.",
   placeError:"위치를 가져오지 못했어요.\n실내라면 창가에서 다시 시도해보세요.",
@@ -354,6 +354,10 @@ function render(){
     var rc=el("div","card");
     [["나","0/3회"],["참여자 B","1/3회"],["참여자 C","2/3회"],["참여자 D","0/3회"]].forEach(function(m){var row=el("div","");row.style.cssText="display:flex;justify-content:space-between;padding:6px 0;font-size:14px";row.appendChild(el("span","",m[0]));row.appendChild(el("span","",m[1]));rc.appendChild(row)});
     root.appendChild(rc);
+    var rl=el("div","card");
+    var rlt=el("div","","챌린지 규칙 (방을 만들 때 정해져요)");rlt.style.fontWeight="700";rl.appendChild(rlt);
+    ["미션: "+MISSIONS[S.mission].name+" 인증 사진","사진에 손이나 몸 일부와 "+MISSIONS[S.mission].item+"이 함께 보이기","인증 장소: 방장이 정한 장소(샘플)"].forEach(function(t){var r=el("p","",t);r.style.fontSize="14px";r.style.margin="6px 0 0";rl.appendChild(r)});
+    root.appendChild(rl);
     root.appendChild(btn("오늘 인증하기","",function(){log("방","오늘 인증하기 선택");go("place")}));
   }
   else if(sc==="place"){
@@ -362,7 +366,7 @@ function render(){
     var st=S.place.status;
     if(S.locBusy){root.appendChild(el("div","note info",MESSAGES.placeBusy))}
     else if(st==="ok"){
-      root.appendChild(el("div","note ok","등록됐어요"+(S.place.acc?" (오차 약 "+S.place.acc+"m)":"")));
+      root.appendChild(el("div","note ok","확인됐어요"+(S.place.acc?" (오차 약 "+S.place.acc+"m)":"")));
       root.appendChild(btn("다음","",function(){go("guide")}));
     }
     else if(st==="skip"){
@@ -371,10 +375,10 @@ function render(){
     }
     else{
       if(st==="fail"){root.appendChild(el("div","note warn",S.place.why==="denied"?MESSAGES.placeDenied:MESSAGES.placeError))}
-      root.appendChild(btn(st==="fail"?"다시 시도하기":"현재 위치로 등록하기","",tryLocate));
+      root.appendChild(btn(st==="fail"?"다시 시도하기":"현재 위치 확인하기","",tryLocate));
       if(st==="fail"){
         root.appendChild(btn("위치 없이 진행하기","ghost",function(){S.place={status:"skip",why:null,acc:null};log("장소","위치 없이 진행");render()}));
-        var l=el("button","link","(진행자용) 등록된 것으로 진행하기");l.type="button";
+        var l=el("button","link","(진행자용) 장소 확인된 것으로 진행하기");l.type="button";
         l.addEventListener("click",function(){S.place={status:"ok",why:null,acc:null};log("장소","시뮬레이션 등록");render()});
         root.appendChild(l);
       }
