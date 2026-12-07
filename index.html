@@ -187,7 +187,7 @@ var MESSAGES={
   q_ok:"손과 {item}이 잘 보여요.",
   helpTitle:"계속 안 되나요?",
   helpDesc:"이유를 골라주시면 사람이 직접 확인해요.\n촬영은 계속 해볼 수 있어요.",
-  helpReasons:["너무 어두워요","손이 가려져요","{item}이 안 보여요","카메라가 이상해요"],
+  helpReasons:["너무 어두워요","손이 가려져요","{item}이 안 보여요","손과 {item}가 다 나왔어요","화면 속 {item}예요","카메라가 이상해요"],
   helpNeed:"이유를 먼저 골라주세요",
   helpBtn:"사람 확인 요청하기",
   judging:"인증을 확인하고 있어요",
@@ -213,7 +213,7 @@ var SVG={
  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10 5 7 4.5 3.4 5v13.2c3.6-.5 6.6 0 8.6 1.6 2-1.6 5-2.1 8.6-1.6V5C17 4.5 14 5 12 6.6z"/><path d="M12 6.6v13.2"/></svg>',
  camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
  check:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#22C55E"/><path d="M7 12.6l3.2 3.2L17 8.8" fill="none" stroke="#052E16" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
- checkoff:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2C303A"/><path d="M7 12.6l3.2 3.2L17 8.8" fill="none" stroke="#4B5260" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+ checkoff:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#3D4350"/><path d="M7 12.6l3.2 3.2L17 8.8" fill="none" stroke="#9EA3AD" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function icon(n,size,color){var d=document.createElement("span");d.innerHTML=SVG[n];var v=d.firstChild;if(size){v.setAttribute("width",size);v.setAttribute("height",size)}if(color)v.style.color=color;return v}
 function rulesList(){return[
@@ -226,7 +226,7 @@ function rulesList(){return[
 function rulesCard(){var c=el("div","card");rulesList().forEach(function(r){var d=el("div","rule");d.appendChild(el("b","",r[0]));d.appendChild(el("span","",r[1]));c.appendChild(d)});return c}
 function checks(n,total){var d=el("span","cks");for(var i=0;i<total;i++){d.appendChild(icon(i<n?"check":"checkoff",26))}return d}
 var FAC={first:"blur",loc:"match",mode:"camera",reason:"loc",det:"model"};
-var TH={dark:70,blur:60,hand:0.5,text:3,conf:60};
+var TH={dark:70,blur:60,hand:0.5,text:1,conf:50};
 var MP_VER="0.10.14";
 var MP_BASE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+MP_VER;
 var HAND_URL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -275,6 +275,19 @@ function doSync(){
 }
 function queueSync(){if(!BLOB)return;clearTimeout(SYNC.t);SYNC.t=setTimeout(doSync,1500)}
 function syncText(){return BLOB?"기록 전송: "+S.sync:""}
+function bgLocate(){
+  if(S.place.status==="ok"||S.locBusy)return;
+  if(!navigator.geolocation){S.place={status:"fail",why:"unsupported",acc:null};log("장소","위치 확인 실패","unsupported");return}
+  S.locBusy=true;var done=false;
+  var tm=setTimeout(function(){if(!done){done=true;S.locBusy=false;S.place={status:"fail",why:"timeout",acc:null};log("장소","위치 확인 실패","timeout")}},9000);
+  try{navigator.geolocation.getCurrentPosition(function(p){
+    if(done)return;done=true;clearTimeout(tm);S.locBusy=false;
+    S.place={status:"ok",why:null,acc:Math.round(p.coords.accuracy)};log("장소","위치 등록 성공","오차 약 "+S.place.acc+"m");
+  },function(e){
+    if(done)return;done=true;clearTimeout(tm);S.locBusy=false;
+    S.place={status:"fail",why:(e&&e.code===1?"denied":"error"),acc:null};log("장소","위치 확인 실패",S.place.why);
+  },{enableHighAccuracy:true,timeout:8000})}catch(e){if(!done){done=true;clearTimeout(tm);S.locBusy=false;S.place={status:"fail",why:"error",acc:null}}}
+}
 function go(name){
   if(S.t0&&S.sAt){S.dwell[S.screen]=(S.dwell[S.screen]||0)+(Date.now()-S.sAt)/1000}
   S.sAt=Date.now();S.screen=name;if(S.t0)S.screens++;
@@ -295,7 +308,7 @@ function scene(q){
 }
 
 function stepLabel(){
-  var map={place:"1/4 장소 확인",guide:"2/4 촬영 안내",shoot:"3/4 촬영",judge:"4/4 판정",appeal:"이의제기"};
+  var map={place:"장소 확인",guide:"촬영 안내",shoot:"촬영",judge:"판정",appeal:"이의제기"};
   return map[S.screen]||"";
 }
 
@@ -338,13 +351,28 @@ function waitModel(){
   var to=new Promise(function(res){setTimeout(function(){log("모델","대기 시간 초과");res()},15000)});
   return Promise.race([loadDetectors(),to]);
 }
+function countWords(r){
+  var words=(r&&r.data&&r.data.words)||[],n=0;
+  words.forEach(function(w){if(w.confidence>=TH.conf&&String(w.text).replace(/\s/g,"").length>=2)n++});
+  return n;
+}
+function invertCanvas(cv){
+  var c2=document.createElement("canvas");c2.width=cv.width;c2.height=cv.height;
+  var x=c2.getContext("2d");x.drawImage(cv,0,0);
+  var im=x.getImageData(0,0,c2.width,c2.height),d=im.data,i;
+  for(i=0;i<d.length;i+=4){d[i]=255-d[i];d[i+1]=255-d[i+1];d[i+2]=255-d[i+2]}
+  x.putImageData(im,0,0);return c2;
+}
 function detectHandText(cv){
   var t=Date.now(),h=DET.hand.detect(cv);
   var hands=h&&h.landmarks?h.landmarks.length:0;
   return DET.ocr.recognize(cv).then(function(r){
-    var words=(r&&r.data&&r.data.words)||[],n=0;
-    words.forEach(function(w){if(w.confidence>=TH.conf&&String(w.text).replace(/\s/g,"").length>=2)n++});
-    return{hands:hands,text:n,ms:Date.now()-t};
+    var n=countWords(r);
+    if(hands<1||n>=TH.text)return{hands:hands,text:n,inv:false,ms:Date.now()-t};
+    return DET.ocr.recognize(invertCanvas(cv)).then(function(r2){
+      var n2=countWords(r2);
+      return{hands:hands,text:Math.max(n,n2),inv:n2>n,ms:Date.now()-t};
+    });
   });
 }
 function analyzeGray(g,w,h){
@@ -358,6 +386,7 @@ function analyzeGray(g,w,h){
 }
 function handlePhoto(file){
   S.shots++;S.checking=true;S.lastQ=null;S.cur="photo";
+  if(S.screen!=="shoot")go("shoot");
   if(S.photoUrl){URL.revokeObjectURL(S.photoUrl)}
   S.photoUrl=URL.createObjectURL(file);
   log("촬영","사진 촬영","시도 "+S.shots+" / 실제 카메라");render();
@@ -381,11 +410,11 @@ function handlePhoto(file){
         if(S.shots===1&&(FAC.first==="hand"||FAC.first==="noitem"))q=FAC.first;
         finishCheck(q,metric+" 손글자=시뮬레이션(모델 미사용)");return;
       }
-      var mw=640,mh=Math.max(1,Math.round(img.height*mw/img.width));
+      var mw=1024,mh=Math.max(1,Math.round(img.height*mw/img.width));
       var mc=document.createElement("canvas");mc.width=mw;mc.height=mh;mc.getContext("2d").drawImage(img,0,0,mw,mh);
       detectHandText(mc).then(function(d2){
         if(d2.hands<1)q="hand";else if(d2.text<TH.text)q="noitem";
-        S.lastDet="손="+d2.hands+" 글자 단어="+d2.text+" ("+d2.ms+"ms)";
+        S.lastDet="손="+d2.hands+" 글자 단어="+d2.text+(d2.inv?" (반전 보정)":"")+" ("+d2.ms+"ms)";
         finishCheck(q,metric+" "+S.lastDet);
       }).catch(function(e){log("모델","판정 오류",String((e&&e.message)||e).slice(0,80));finishCheck("ok",metric+" 손글자=판정 오류로 통과")});
     });
@@ -424,7 +453,7 @@ function shoot(){
     render();
   },900);
 }
-function retake(){S.cur=null;S.lastQ=null;log("촬영","다시 찍기 선택");render()}
+function retake(){S.cur=null;S.lastQ=null;log("촬영","다시 찍기 선택");render();if(FAC.mode==="camera")pickPhoto()}
 function submit(){log("제출","사진 제출");go("judge");setTimeout(decide,1200)}
 function decide(){
   var r;
@@ -488,7 +517,7 @@ function chatView(root,done){
   root.appendChild(chat);
   if(!done){
     var ib=el("div","inbar");
-    var cb=el("button","camb");cb.type="button";cb.setAttribute("aria-label","카메라");cb.appendChild(icon("camera",22));cb.addEventListener("click",function(){log("채팅방","카메라 버튼");go("place")});
+    var cb=el("button","camb");cb.type="button";cb.setAttribute("aria-label","카메라");cb.appendChild(icon("camera",22));cb.addEventListener("click",function(){log("채팅방","카메라 버튼");bgLocate();pickPhoto()});
     ib.appendChild(cb);ib.appendChild(el("div","inp","메시지 입력"));root.appendChild(ib);
   }
 }
@@ -508,7 +537,7 @@ function profileView(root){
 function render(){
   var root=document.getElementById("screen");root.textContent="";
   var stEl=document.getElementById("step");stEl.textContent=stepLabel();
-  var idx={place:1,guide:2,shoot:3,judge:4}[S.screen];
+  var idx=null;
   if(idx){var bar=el("div","bar");for(var bi=1;bi<=4;bi++){bar.appendChild(el("i",bi<=idx?"on":""))}stEl.insertBefore(bar,stEl.firstChild)}
   var sc=S.screen;
   if(sc==="intro"){
