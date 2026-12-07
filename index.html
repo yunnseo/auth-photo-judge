@@ -28,6 +28,8 @@ p{margin:0 0 12px;font-size:14px;color:var(--text-2);white-space:pre-line}
 textarea{color:var(--text);background:var(--surface)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:14px;font-family:inherit;color:var(--text)}
+.chips.list{flex-direction:column;flex-wrap:nowrap}
+.chips.list .chip{width:100%;text-align:left;border-radius:14px;padding:13px 14px}
 .chip.on{background:var(--key-soft);border-color:var(--key);color:var(--key);font-weight:700}
 .note{border-radius:12px;padding:12px;font-size:14px;margin:10px 0;white-space:pre-line}
 .note.ok{background:var(--green-soft);color:#BBF7D0}
@@ -190,9 +192,9 @@ var MESSAGES={
   q_noitem:"{item}이 보이지 않아요.\n함께 나오게 다시 찍어주세요.",
   privacy:"사진은 이 기기 안에서만 확인하고\n저장하거나 전송하지 않아요.",
   q_ok:"손과 {item}이 잘 보여요.",
-  helpTitle:"계속 안 되나요?",
-  helpDesc:"이유를 골라주시면 사람이 직접 확인해요.\n촬영은 계속 해볼 수 있어요.",
-  helpReasons:["너무 어두워요","손이 가려져요","{item}이 안 보여요","손과 {item}가 다 나왔어요","화면 속 {item}예요","카메라가 이상해요"],
+  helpTitle:"인증이 잘 안 되나요?",
+  helpDesc:"가장 가까운 상황을 하나만 골라주세요.\n사람이 직접 확인해요. 촬영은 계속 해볼 수 있어요.",
+  helpReasons:["사진이 어둡거나 흐리게 나와요","노트북이나 태블릿 화면으로 공부하고 있어요","손과 공부 도구는 나왔는데 인식이 안 돼요","지금은 사진을 찍기 어려운 곳이에요","카메라가 켜지지 않거나 이상해요","다른 이유가 있어요"],
   helpNeed:"이유를 먼저 골라주세요",
   helpBtn:"사람 확인 요청하기",
   judging:"인증을 확인하고 있어요",
@@ -636,7 +638,7 @@ function render(){
         var help=el("div","card");
         help.appendChild(el("div","",MESSAGES.helpTitle));help.firstChild.style.fontWeight="700";
         help.appendChild(el("p","",MESSAGES.helpDesc));
-        var ch=el("div","chips");
+        var ch=el("div","chips list");
         MESSAGES.helpReasons.forEach(function(t){
           var txt=fmt(t);var c=el("button","chip"+(S.helpReason===txt?" on":""),txt);c.type="button";
           c.addEventListener("click",function(){S.helpReason=txt;S.helpErr=false;render()});ch.appendChild(c);
