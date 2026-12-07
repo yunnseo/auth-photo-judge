@@ -203,8 +203,8 @@ var MESSAGES={
   appealDesc:"어떤 점이 잘못됐는지 알려주세요.\n사람이 확인한 뒤 알려드릴게요.",
   appealNeed:"사유를 한 줄이라도 적어주세요",
   endTitle:"체험이 끝났어요",
-  endDesc:"참여해주셔서 감사해요.\n아래에 의견을 남기고 결과를 복사해 보내주세요.",
-  endAppeal:"이의제기가 접수됐어요.\n사람이 확인한 뒤 알려드릴게요.\n아래에 의견을 남기고 결과를 복사해 보내주세요."
+  endDesc:"참여해주셔서 감사해요.\n아래에 의견을 남기고 기록을 보내주세요.",
+  endAppeal:"이의제기가 접수됐어요.\n사람이 확인한 뒤 알려드릴게요.\n아래에 의견을 남기고 기록을 보내주세요."
 };
 var MISSIONS={wake:{name:"기상",item:"화장실",title:"제발 일어나자",icon:"clock"},workout:{name:"운동",item:"운동기구",title:"제발 운동하자",icon:"dumb"},study:{name:"공부",item:"글자",title:"제발 공부하자",icon:"book"}};
 var SVG={
@@ -234,14 +234,16 @@ var OCR_URL="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var DET={status:"idle",hand:null,ocr:null,p:null};
 var S;
 function qTid(){try{return new URLSearchParams(location.search).get("t")||""}catch(e){return ""}}
-function fresh(){var tq=qTid();S={tid:tq,startISO:null,endISO:null,dwell:{},sAt:Date.now(),mistap:{},open:{},screen:"intro",mission:"study",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],pv:[],profile:null,result:null,appealed:false,appealErr:false,locBusy:false,fb:{stuck:"",memo:"",who:tq?"테스터 "+tq:""}}}
+function qBlob(){try{return (new URLSearchParams(location.search).get("b")||"").replace(/[^A-Za-z0-9-]/g,"")}catch(e){return ""}}
+var BLOB=qBlob();
+function fresh(){var tq=qTid();S={sid:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sync:BLOB?"대기":"꺼짐",tid:tq,startISO:null,endISO:null,dwell:{},sAt:Date.now(),mistap:{},open:{},screen:"intro",mission:"study",place:{status:"none",why:null,acc:null},shots:0,retakes:0,cur:null,checking:false,lastQ:null,helpReason:null,helpErr:false,humanReq:false,t0:null,screens:0,log:[],pv:[],profile:null,result:null,appealed:false,appealErr:false,locBusy:false,fb:{stuck:"",memo:"",who:tq?"테스터 "+tq:""}}}
 fresh();
 function item(){return MISSIONS[S.mission].item}
 function fmt(s){var it=item();var last=it.charCodeAt(it.length-1);var has=((last-44032)%28)!==0;return String(s).replace(/\{item\}이/g,it+(has?"이":"가")).replace(/\{item\}/g,it)}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function btn(text,cls,fn){var b=el("button","btn"+(cls?" "+cls:""),text);b.type="button";b.addEventListener("click",fn);return b}
 function elapsed(){return S.t0?Math.round((Date.now()-S.t0)/100)/10:0}
-function log(step,ev,detail){S.log.push({t:elapsed(),step:step,ev:ev,detail:detail||""});renderLog()}
+function log(step,ev,detail){S.log.push({t:elapsed(),step:step,ev:ev,detail:detail||""});renderLog();if(S.t0)queueSync()}
 function placeText(){var p=S.place;return p.status==="ok"?"확인됨"+(p.acc?"(오차 약 "+p.acc+"m)":""):p.status==="fail"?"실패("+p.why+")":p.status==="skip"?"건너뜀":"미진행"}
 function dwellText(){var d={},k;for(k in S.dwell)d[k]=S.dwell[k];if(S.sAt&&S.t0&&!S.endISO){d[S.screen]=(d[S.screen]||0)+(Date.now()-S.sAt)/1000}return Object.keys(d).map(function(k){return k+" "+d[k].toFixed(1)}).join(", ")||"없음"}
 function mistapText(){var k,t=0,a=[];for(k in S.mistap){t+=S.mistap[k];a.push(k+" "+S.mistap[k])}return t+"회"+(a.length?" ("+a.join(", ")+")":"")}
@@ -254,11 +256,30 @@ function renderLog(){
   "[의견] 막힌 곳="+(S.fb.stuck||"미선택")+" / 메모="+(S.fb.memo||"없음").replace(/\s+/g," "),""];
   document.getElementById("logbox").value=head.concat(lines).join("\n");
 }
+var SYNC={t:null,busy:false,again:false};
+function totalMis(){var t=0,k;for(k in S.mistap)t+=S.mistap[k];return t}
+function buildRecord(){
+  var d={},k;for(k in S.dwell)d[k]=Math.round(S.dwell[k]*10)/10;
+  if(S.sAt&&S.t0&&!S.endISO){d[S.screen]=Math.round(((S.dwell[S.screen]||0)+(Date.now()-S.sAt)/1000)*10)/10}
+  return{sid:S.sid,tid:S.tid,who:S.fb.who,startISO:S.startISO,endISO:S.endISO,updatedISO:new Date().toISOString(),result:S.result,retakes:S.retakes,screens:S.screens,elapsed:elapsed(),dwell:d,mistap:S.mistap,place:placeText(),pv:S.pv.join(","),mode:FAC.mode==="camera"?"실제 카메라":"샘플",det:useModel()&&DET.status==="ready"?"모델":"시뮬레이션",lastMetric:S.lastMetric||"",stuck:S.fb.stuck,memo:S.fb.memo,appealed:S.appealed,events:S.log,vw:window.innerWidth}
+}
+function doSync(){
+  if(!BLOB||!S.t0)return;
+  if(SYNC.busy){SYNC.again=true;return}
+  SYNC.busy=true;var url="https://jsonblob.com/api/jsonBlob/"+BLOB;var rec=buildRecord();
+  fetch(url,{cache:"no-store",headers:{Accept:"application/json"}}).then(function(r){if(!r.ok)throw new Error("읽기 "+r.status);return r.json()}).then(function(j){
+    var arr=(j&&j.sessions)||[],i;for(i=0;i<arr.length;i++){if(arr[i].sid===rec.sid)break}
+    if(i<arr.length)arr[i]=rec;else arr.push(rec);
+    return fetch(url,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({v:1,sessions:arr})});
+  }).then(function(r){if(!r.ok)throw new Error("쓰기 "+r.status);S.sync="전송됨"}).catch(function(e){S.sync="실패("+String(e.message||e).slice(0,30)+")"}).then(function(){SYNC.busy=false;var el2=document.getElementById("syncMsg");if(el2)el2.textContent=syncText();if(SYNC.again){SYNC.again=false;queueSync()}});
+}
+function queueSync(){if(!BLOB)return;clearTimeout(SYNC.t);SYNC.t=setTimeout(doSync,1500)}
+function syncText(){return BLOB?"기록 전송: "+S.sync:""}
 function go(name){
   if(S.t0&&S.sAt){S.dwell[S.screen]=(S.dwell[S.screen]||0)+(Date.now()-S.sAt)/1000}
   S.sAt=Date.now();S.screen=name;if(S.t0)S.screens++;
   if(name==="end"&&!S.endISO)S.endISO=new Date().toISOString();
-  log("화면",name);render()}
+  log("화면",name);queueSync();render()}
 
 function scene(q){
   var m=S.mission;var label=MISSIONS[m].item;
@@ -499,6 +520,7 @@ function render(){
     var card2=el("div","card");card2.appendChild(el("div","","체험 순서"));card2.firstChild.style.fontWeight="700";
     var ol=el("ol");MESSAGES.introSteps.forEach(function(t){ol.appendChild(el("li","",t))});card2.appendChild(ol);
     root.appendChild(card2);
+    if(BLOB){root.appendChild(el("div","note info","체험하는 동안 화면 이동, 걸린 시간, 재촬영 횟수, 남기신 의견이 기록돼요.\n찍은 사진과 위치 좌표는 저장하지 않아요."))}
     root.appendChild(btn("채팅방 들어가기","",function(){S.t0=Date.now();S.startISO=new Date().toISOString();S.screens=0;log("시작","테스터 "+(S.fb.who||S.tid||"미입력"));if(useModel())loadDetectors();go("chat")}));
   }
   else if(sc==="chat"||sc==="result"){chatView(root,sc==="result")}
@@ -602,14 +624,14 @@ function render(){
     });
     fbc.appendChild(fch);
     var fbm=document.createElement("textarea");fbm.id="fbMemo";fbm.placeholder="헷갈린 점이나 하고 싶었던 것을 적어주세요 (선택)";fbm.value=S.fb.memo;
-    fbm.addEventListener("input",function(){S.fb.memo=fbm.value;renderLog()});fbc.appendChild(fbm);
+    fbm.addEventListener("input",function(){S.fb.memo=fbm.value;renderLog();queueSync()});fbc.appendChild(fbm);
     var fbw=document.createElement("input");fbw.id="fbWho";fbw.type="text";fbw.placeholder="이름 또는 테스터 번호 (선택)";fbw.value=S.fb.who;
     fbw.style.cssText="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line,#374151);background:transparent;color:inherit;box-sizing:border-box";
-    fbw.addEventListener("input",function(){S.fb.who=fbw.value;renderLog()});fbc.appendChild(fbw);
+    fbw.addEventListener("input",function(){S.fb.who=fbw.value;renderLog();queueSync()});fbc.appendChild(fbw);
     root.appendChild(fbc);
     var cm=el("div","err-text","");
-    root.appendChild(btn("결과 복사해서 보내기","",function(){renderLog();copyLog(cm)}));
-    root.appendChild(cm);
+    if(BLOB){var sm=el("div","err-text",syncText());sm.id="syncMsg";sm.style.color="var(--text-muted)";root.appendChild(btn("기록 보내기","",function(){doSync();cm.textContent="전송을 요청했어요. 아래 상태를 확인해 주세요"}));root.appendChild(cm);root.appendChild(sm);root.appendChild(btn("결과 복사해서 보내기(백업)","ghost",function(){renderLog();copyLog(cm)}))}
+    else{root.appendChild(btn("결과 복사해서 보내기","",function(){renderLog();copyLog(cm)}));root.appendChild(cm)}
     root.appendChild(btn("다시 체험하기","ghost",function(){resetAll()}));
   }
 }
