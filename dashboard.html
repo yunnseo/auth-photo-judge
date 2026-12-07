@@ -190,7 +190,7 @@ function vRaw(v){
 }
 var SF={res:"",cls:"",int:"",page:0};
 function vSim(v){
-  v.appendChild(h("h2","","AI 페르소나 시뮬레이션 "));v.firstChild.appendChild(tag("가설","warn"));
+  v.appendChild(h("h2","","AI 페르소나 시뮬레이션"));
   v.appendChild(h("p","muted","조건 8개를 모두 곱한 1,728개 조합에 정책 규칙을 적용한 결과예요. 조합 수 기준이고 실제 사용자 비율이 아니에요."));
   var C=SIM.cols,V=SIM.vals,R=SIM.rows,ci=function(n){return C.indexOf(n)};
   var rows=R.filter(function(r){return(!SF.res||V[ci("결과")][r[ci("결과")]]===SF.res)&&(!SF.cls||V[ci("분류")][r[ci("분류")]]===SF.cls)&&(!SF.int||V[ci("의도")][r[ci("의도")]]===SF.int)});
