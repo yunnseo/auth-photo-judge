@@ -108,7 +108,7 @@ function vVoc(v){
     [["관찰",x.ev],["왜 문제인가",x.why],["조치",x.act]].forEach(function(r){var p=h("p","");var k=h("b","",r[0]+" ");k.style.color="var(--muted)";p.appendChild(k);p.appendChild(document.createTextNode(r[1]));p.style.margin="4px 0";b.appendChild(p)});
     c.appendChild(b)});
   v.appendChild(c);
-  var c2=h("div","card");var hd=h("div","row");hd.style.marginTop="0";hd.appendChild(h("h3","",T1.who+" VOC"));hd.appendChild(h("span","tag",T1.note));c2.appendChild(hd);
+  var c2=h("div","card");var hd=h("div","row");hd.style.marginTop="0";hd.appendChild(h("h3","",T1.who+" VOC"));c2.appendChild(hd);
   c2.appendChild(h("p","muted",T1.at+" 체험. 테스터 발언은 문장만 다듬어 옮김."));
   T1.voc.forEach(function(q){var r=h("div","row");r.appendChild(h("span","tag",q[0]));r.appendChild(h("span","",q[1]));c2.appendChild(r)});
   var sm=h("div","");sm.style.marginTop="16px";sm.appendChild(h("b","","로그 요약"));c2.appendChild(sm);
